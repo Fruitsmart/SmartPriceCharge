@@ -22,7 +22,7 @@ AppDaemon-App für Home Assistant. Sie steuert einen GoodWe-Hausakku und eine go
 - **Statistik (monatlich):**
   - Entlade-Gewinn des Akkus (Verkaufspreis minus Einstand inkl. Verluste; PV-Strom im Akku mit der Einspeisevergütung bewertet)
   - PV-Direkt (vermiedener Netzbezug, bewertet mit Preis minus Einspeisevergütung)
-  - Auto-Ersparnis gegen den Durchschnittspreis im Anstecker-Fenster (Standard 14 bis 15 Uhr)
+  - Auto-Ersparnis gegen den Preis beim Anstecken (Durchschnitt aller Anstecker-Zeitpunkte im Monat; ohne Anstecker-Erkennung als Ersatz das Fenster 14 bis 15 Uhr)
   - Gesamtsumme Haus plus Auto
 - **KI-Auswertung (Gemini):** Sonntags um 18 Uhr und per Button. Mit Modell-Fallback bei nicht verfügbaren Modellen, Timeouts und Überlastung (429/500/503).
 
@@ -130,7 +130,8 @@ Alle Schlüssel sind in der Beispiel-`apps.yaml` kommentiert. Die Standardwerte 
 | `inverter_stuck_after_s` | `300` | Sekunden ohne Ladeleistung, bevor die GoodWe-Integration neu geladen wird |
 | `pv_auto_calibrate` | `false` | Sicherheitsfaktor automatisch aus den letzten Tagen ableiten |
 | `feed_in_price_eur` | `0.08` | Einspeisevergütung, bewertet PV-Strom im Akku und PV-Direkt |
-| `ev_compare_from_h` / `ev_compare_to_h` | `14` / `15` | Anstecker-Fenster für den Vergleichspreis des Autos |
+| `ev_compare_from_h` / `ev_compare_to_h` | `14` / `15` | Ersatz-Fenster für den Vergleichspreis, falls kein Anstecken erkannt wird |
+| `ev_plug_sensor_id` | (aus `apps.yaml`) | Sensor, der das Anstecken des Autos meldet. Grundlage für den Anstecker-Preis |
 | `wallbox_power_sensor_id` | `sensor.goe_XXXXXX_nrg_11` | Wallbox-Leistung, wird aus dem Hausverbrauch herausgerechnet |
 | `gemini_model` | `gemini-2.5-flash` | KI-Modell (fällt bei Bedarf auf das neueste Flash-Modell zurück) |
 
@@ -157,6 +158,14 @@ Die Wallbox steuert die App über den Modus Eco (Neutral für PV) und die Freiga
 - Die Auto-Ersparnis ist nur so gut wie der Vergleichspreis. Lädst du sofort beim Anstecken, liegt sie nahe null.
 
 ---
+
+## Tests
+
+Die Tests laufen ohne AppDaemon und ohne Home Assistant:
+
+```bash
+python3 -m unittest discover -s tests -v
+```
 
 ## Lizenz und Haftung
 

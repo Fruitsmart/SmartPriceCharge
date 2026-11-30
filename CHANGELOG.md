@@ -2,6 +2,14 @@
 
 Alle Versionen seit der Übernahme der Produktivversion 6.5.2.
 
+## 6.9.6
+- Auto-Vergleichspreis: Die App merkt sich den Tibber-Preis, wenn das Auto angesteckt wird. Der Vergleich ist dann der Durchschnitt dieser Anstecker-Preise. Ohne Anstecker-Erkennung bleibt das Fenster 14 bis 15 Uhr als Ersatz.
+- Ersparnis-Sensor und KI-Prompt nennen den neuen Vergleichspreis.
+
+## 6.9.5
+- Aufräumen: ungenutzter Referenzpreis entfernt. Standard für `log_debug_level` ist jetzt `false` (in der `apps.yaml` lässt sich das wieder einschalten).
+- Tests im Ordner `tests/` (ohne AppDaemon lauffähig): `python3 -m unittest discover -s tests -v`.
+
 ## 6.9.3
 - KI-Prompt nennt Netzkosten, Haus-Ersparnis, Auto-Kennzahlen und die Gesamtsumme. Ton sachlich, ohne Dringlichkeit.
 

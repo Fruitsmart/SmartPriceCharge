@@ -160,4 +160,6 @@ Die Wallbox steuert die App über den Modus Eco (Neutral für PV) und die Freiga
 
 ## Lizenz und Haftung
 
-Lizenziert unter der MIT-Lizenz (siehe `LICENSE`). Die App greift in die Steuerung von Wechselrichter und Wallbox ein. Nutzung auf eigene Gefahr. Vor dem Einsatz Logs prüfen und die Grenzen für deine Hardware setzen.
+Lizenziert unter der MIT-Lizenz (siehe `LICENSE`).
+
+Teile des Codes wurden mit Unterstützung von Claude Code (Anthropic) erstellt. Prüfung und Veröffentlichung verantwortet der Autor. Die App greift in die Steuerung von Wechselrichter und Wallbox ein. Nutzung auf eigene Gefahr. Vor dem Einsatz Logs prüfen und die Grenzen für deine Hardware setzen.

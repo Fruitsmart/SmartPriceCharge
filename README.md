@@ -1,4 +1,4 @@
-# SmartPriceCharge (v6.9.3)
+# SmartPriceCharge (v6.9.6)
 
 AppDaemon-App für Home Assistant. Sie steuert einen GoodWe-Hausakku und eine go-e-Wallbox nach **Tibber-Viertelstundenpreisen** und **PV-Prognose** (Solcast). Ziel: Netzstrom nur dann kaufen, wenn es sich lohnt, und das E-Auto so laden, dass es morgens bereit ist.
 
@@ -51,7 +51,7 @@ AppDaemon-App für Home Assistant. Sie steuert einen GoodWe-Hausakku und eine go
    In der `apps.yaml` steht dann `gemini_api_key: !secret gemini_api_key`.
 4. Die Helfer aus der Tabelle unten anlegen.
 5. Die PV-Sync-Automation für die go-e-Wallbox anlegen (siehe unten) und das **Vorzeichen des Netzwerts prüfen**.
-6. AppDaemon neu starten. Im Log muss `SmartPriceCharge v6.9.3 gestartet` erscheinen.
+6. AppDaemon neu starten. Im Log muss `SmartPriceCharge v6.9.6 gestartet` erscheinen.
 
 ### Helfer (Auswahl)
 

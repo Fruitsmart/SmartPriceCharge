@@ -10,6 +10,10 @@ Alle Versionen seit der Übernahme der Produktivversion 6.5.2.
 - Aufräumen: ungenutzter Referenzpreis entfernt. Standard für `log_debug_level` ist jetzt `false` (in der `apps.yaml` lässt sich das wieder einschalten).
 - Tests im Ordner `tests/` (ohne AppDaemon lauffähig): `python3 -m unittest discover -s tests -v`.
 
+## 6.9.4
+- Wallbox aus dem Hausverbrauch herausrechnen: Planung (Morgenbedarf, Prüfung ob die Sonne reicht, Hold) und Ladeaufteilung in der Statistik rechnen ohne Wallbox-Leistung.
+- Boost hält den Hausakku im Standby, solange er über `boost_battery_reserve_soc` liegt (Standard 30 %). Vorher konnte er im Boost aus dem Netz laden.
+
 ## 6.9.3
 - KI-Prompt nennt Netzkosten, Haus-Ersparnis, Auto-Kennzahlen und die Gesamtsumme. Ton sachlich, ohne Dringlichkeit.
 

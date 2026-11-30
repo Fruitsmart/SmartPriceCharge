@@ -94,7 +94,7 @@ smart_price_charge:
   min_soc_discharge_id: number.depth_of_discharge_on_grid
   pv_forecast_threshold_kw_id: input_number.pv_prognose_ladeschwelle_kw
   current_pv_threshold_w_id: input_number.aktuelle_pv_ladeschwelle_w
-  reference_price_id: input_number.referenz_strompreis_ohne_optimierung_eur_per_kwh
+  # reference_price_id: (entfällt seit v6.9.5, wird nicht mehr genutzt)
 
   # 4. Status & Tracking Helfer ---
   dashboard_status_text_id: input_text.tibber_smart_charge_status

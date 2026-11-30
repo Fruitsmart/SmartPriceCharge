@@ -158,6 +158,14 @@ Die Wallbox steuert die App über den Modus Eco (Neutral für PV) und die Freiga
 
 ---
 
+## Tests
+
+Die Tests laufen ohne AppDaemon und ohne Home Assistant:
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
 ## Lizenz und Haftung
 
 Lizenziert unter der MIT-Lizenz (siehe `LICENSE`).

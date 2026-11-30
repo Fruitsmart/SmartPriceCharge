@@ -1,5 +1,5 @@
 # ==============================================================================
-# SmartPriceCharge (v6.9.4 - bedarfsorientiertes Ladeziel, Peak-Absicherung, PV-Bilanz)
+# SmartPriceCharge (v6.9.5 - bedarfsorientiertes Ladeziel, Peak-Absicherung, PV-Bilanz)
 # ==============================================================================
 # AppDaemon Application for Intelligent Battery & EV Charging with Tibber & GoodWe
 # ==============================================================================
@@ -14,7 +14,7 @@ from time import sleep as _sleep
 import threading
 from datetime import datetime, time, timedelta
 
-APP_VERSION = "6.9.4"
+APP_VERSION = "6.9.5"
 
 WEATHER_PV_FACTOR = {
     'sunny': 1.0,
@@ -49,7 +49,7 @@ TRANSLATIONS = {
         'STATUS_WAIT_HOLD': "Warten (Spread-Hold)",
         'STATUS_WAIT_PV': "Warten auf PV-Überschuss",
         'STATUS_IDLE': "Standby / Normalbetrieb",
-        'INFO_APP_INIT': "SmartPriceCharge v6.9.4 gestartet",
+        'INFO_APP_INIT': "SmartPriceCharge v6.9.5 gestartet",
         'INFO_APP_TERMINATED': "SmartPriceCharge beendet",
         'ERROR_NO_PRICE_DATA': "Fehler: Keine Preisdaten von Tibber verfügbar!",
     },
@@ -74,7 +74,7 @@ TRANSLATIONS = {
         'STATUS_WAIT_HOLD': "Holding Battery (Spread-Hold)",
         'STATUS_WAIT_PV': "Waiting for PV Surplus",
         'STATUS_IDLE': "Idle / General Mode",
-        'INFO_APP_INIT': "SmartPriceCharge v6.9.4 initialized",
+        'INFO_APP_INIT': "SmartPriceCharge v6.9.5 initialized",
         'INFO_APP_TERMINATED': "SmartPriceCharge terminated",
         'ERROR_NO_PRICE_DATA': "Error: No price data available from Tibber!",
     }
@@ -89,7 +89,7 @@ class SmartPriceCharge(hass.Hass):
         self.log(f"INFO: {self.T['INFO_APP_INIT']} ({APP_VERSION})", level="INFO")
 
         self.debug_mode = self.args.get('debug_mode', False)
-        self.log_debug_level = self.args.get('log_debug_level', True)
+        self.log_debug_level = self.args.get('log_debug_level', False)
         self.efficiency_factor = float(self.args.get(
             'battery_efficiency_factor', self.args.get('efficiency_factor', 0.90)
         ))
@@ -172,7 +172,6 @@ class SmartPriceCharge(hass.Hass):
         self.current_pv_threshold_w_id = self.args['current_pv_threshold_w_id']
         self.price_discharge_threshold_id = self.args['price_discharge_threshold_id']
         self.min_soc_discharge_id = self.args['min_soc_discharge_id']
-        self.reference_price_id = self.args.get('reference_price_id', None)
         self.charge_intervals_input_id = self.args.get('charge_intervals_input_id', None)
         self.pv_forecast_safety_factor = float(self.args.get('pv_forecast_safety_factor', 0.50))
         self.sleep_over_soc = float(self.args.get('sleep_over_soc', 30.0))
@@ -780,7 +779,6 @@ class SmartPriceCharge(hass.Hass):
 
     def _update_tracking_stats(self, cur_price, cur_pv, cur_batt_pwr, cur_house):
         batt_cap = self._get_float_state(self.battery_capacity_kwh_id, default=7.5)
-        ref_price = self._get_float_state(self.reference_price_id, default=0.40)
 
         if self._battery_stored_kwh < 0:
             self._battery_stored_kwh = 0.0

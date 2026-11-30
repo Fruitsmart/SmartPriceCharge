@@ -131,7 +131,7 @@ Alle Schlüssel sind in der Beispiel-`apps.yaml` kommentiert. Die Standardwerte 
 | `pv_auto_calibrate` | `false` | Sicherheitsfaktor automatisch aus den letzten Tagen ableiten |
 | `feed_in_price_eur` | `0.08` | Einspeisevergütung, bewertet PV-Strom im Akku und PV-Direkt |
 | `ev_compare_from_h` / `ev_compare_to_h` | `14` / `15` | Anstecker-Fenster für den Vergleichspreis des Autos |
-| `wallbox_power_sensor_id` | `sensor.goe_315255_nrg_11` | Wallbox-Leistung, wird aus dem Hausverbrauch herausgerechnet |
+| `wallbox_power_sensor_id` | `sensor.goe_XXXXXX_nrg_11` | Wallbox-Leistung, wird aus dem Hausverbrauch herausgerechnet |
 | `gemini_model` | `gemini-2.5-flash` | KI-Modell (fällt bei Bedarf auf das neueste Flash-Modell zurück) |
 
 ---

@@ -130,7 +130,7 @@ class SmartPriceCharge(hass.Hass):
         self.tibber_wb_kwh_id = self.args.get('tibber_wallbox_kwh_id', 'sensor.tibber_wallbox_kwh_monat')
         self.tibber_wb_cost_id = self.args.get('tibber_wallbox_kosten_id', 'sensor.tibber_wallbox_kosten_monat')
         # Wallbox-Leistung (W): Hausverbrauch enthält die Wallbox, daher wird sie für die Hausersparnis herausgerechnet
-        self.wallbox_power_sensor_id = self.args.get('wallbox_power_sensor_id', 'sensor.goe_315255_nrg_11')
+        self.wallbox_power_sensor_id = self.args.get('wallbox_power_sensor_id', None)
         self.pv_auto_calibrate = bool(self.args.get('pv_auto_calibrate', False))               # True: Sicherheitsfaktor aus den letzten Tagen ableiten
 
         # Basis & GoodWe Sensoren
@@ -185,7 +185,7 @@ class SmartPriceCharge(hass.Hass):
         self.ev_wallbox_amps_id = self.args.get('ev_wallbox_amps_id', None)
         self.ev_pv_surplus_switch_id = self.args.get('ev_pv_surplus_switch_id', None)
         self.ev_wallbox_status_id = self.args.get('ev_wallbox_status_id', None)
-        self.ev_logic_mode_id = self.args.get('ev_logic_mode_id', 'select.goe_315255_lmo')
+        self.ev_logic_mode_id = self.args.get('ev_logic_mode_id', None)
         self.ev_battery_capacity_kwh = float(self.args.get('ev_battery_capacity_kwh', 77.0))
         self.ev_charger_power_kw = float(self.args.get(
             'ev_charge_power_kw', self.args.get('ev_charger_power_kw', 11.0)

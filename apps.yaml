@@ -75,7 +75,7 @@ smart_price_charge:
   ev_compare_to_h: 15                 # bis (ohne diese Stunde)
   # tibber_wallbox_kwh_id: sensor.tibber_wallbox_kwh_monat      # Tibber-Netzbezug des Autos (Monat, kWh)
   # tibber_wallbox_kosten_id: sensor.tibber_wallbox_kosten_monat # Tibber-Kosten des Autos (Monat, EUR)
-  # wallbox_power_sensor_id: sensor.goe_315255_nrg_11            # Wallbox-Leistung (W), wird aus dem Hausverbrauch herausgerechnet
+  # wallbox_power_sensor_id: sensor.goe_XXXXXX_nrg_11            # Wallbox-Leistung (W), wird aus dem Hausverbrauch herausgerechnet
   # ev_stats_file: /config/appdaemon/ev_stats.json              # optional: Speicherort der Tageswerte fürs Auto
 
   # Sleep-Over Settings
@@ -129,12 +129,12 @@ smart_price_charge:
   ev_logic_active_id: input_boolean.ev_laden_aktiv
   ev_target_soc_id: input_number.ev_target_soc
   ev_soc_sensor_id: sensor.id_4_ladezustand_2 # Über Tibber
-  ev_wallbox_switch_id: select.goe_315255_frc
-  ev_wallbox_amps_id: number.goe_315255_amp
-  ev_pv_surplus_switch_id: switch.goe_315255_fup
-  ev_wallbox_status_id: sensor.goe_315255_car_value
-  ev_logic_mode_id: select.goe_315255_lmo
-  ev_plug_sensor_id: binary_sensor.goe_315255_car_0
+  ev_wallbox_switch_id: select.goe_XXXXXX_frc
+  ev_wallbox_amps_id: number.goe_XXXXXX_amp
+  ev_pv_surplus_switch_id: switch.goe_XXXXXX_fup
+  ev_wallbox_status_id: sensor.goe_XXXXXX_car_value
+  ev_logic_mode_id: select.goe_XXXXXX_lmo
+  ev_plug_sensor_id: binary_sensor.goe_XXXXXX_car_0
 
   # Fahrzeug & Wallbox Setup
   ev_battery_capacity_kwh: 77.0

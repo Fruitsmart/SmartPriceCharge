@@ -217,5 +217,26 @@ class TrackingTests(unittest.TestCase):
         self.assertAlmostEqual(app._battery_avg_buy_price, 0.08, places=4)
 
 
+class EvPlugTests(unittest.TestCase):
+    def test_anstecker_preis_ist_vergleichspreis(self):
+        now = datetime(2026, 11, 27, 14, 30, tzinfo=TZ)
+        states = {"sensor.tibber_wallbox_kwh_monat": "184.32", "sensor.tibber_wallbox_kosten_monat": "72.39"}
+        app = make_app(now, states=states, extra={"ev_plug_sensor_id": "binary_sensor.plug"})
+        app._ev_plugged("binary_sensor.plug", None, "off", "on", {})
+        self.assertEqual(len(app._ev_sessions), 1)
+        preis = app._ev_sessions[0]["price"]
+        app._ev_update(now, app.states["sensor.preis"]["attributes"]["today"])
+        self.assertAlmostEqual(float(app.set["sensor.smart_ev_vergleichspreis_monat"]), preis, places=4)
+        ist = 72.39 / 184.32
+        self.assertAlmostEqual(float(app.set["sensor.smart_ev_ersparnis_monat"]), 184.32 * (preis - ist), places=1)
+
+    def test_nur_wechsel_auf_an_zaehlt(self):
+        now = datetime(2026, 11, 27, 14, 30, tzinfo=TZ)
+        app = make_app(now, extra={"ev_plug_sensor_id": "binary_sensor.plug"})
+        app._ev_plugged("binary_sensor.plug", None, "on", "on", {})
+        app._ev_plugged("binary_sensor.plug", None, "on", "off", {})
+        self.assertEqual(app._ev_sessions, [])
+
+
 if __name__ == "__main__":
     unittest.main()

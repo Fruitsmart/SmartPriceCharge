@@ -1,5 +1,5 @@
 # ==============================================================================
-# SmartPriceCharge (v6.9.5 - bedarfsorientiertes Ladeziel, Peak-Absicherung, PV-Bilanz)
+# SmartPriceCharge (v6.9.6 - bedarfsorientiertes Ladeziel, Peak-Absicherung, PV-Bilanz)
 # ==============================================================================
 # AppDaemon Application for Intelligent Battery & EV Charging with Tibber & GoodWe
 # ==============================================================================
@@ -14,7 +14,7 @@ from time import sleep as _sleep
 import threading
 from datetime import datetime, time, timedelta
 
-APP_VERSION = "6.9.5"
+APP_VERSION = "6.9.6"
 
 WEATHER_PV_FACTOR = {
     'sunny': 1.0,
@@ -49,7 +49,7 @@ TRANSLATIONS = {
         'STATUS_WAIT_HOLD': "Warten (Spread-Hold)",
         'STATUS_WAIT_PV': "Warten auf PV-Überschuss",
         'STATUS_IDLE': "Standby / Normalbetrieb",
-        'INFO_APP_INIT': "SmartPriceCharge v6.9.5 gestartet",
+        'INFO_APP_INIT': "SmartPriceCharge v6.9.6 gestartet",
         'INFO_APP_TERMINATED': "SmartPriceCharge beendet",
         'ERROR_NO_PRICE_DATA': "Fehler: Keine Preisdaten von Tibber verfügbar!",
     },
@@ -74,7 +74,7 @@ TRANSLATIONS = {
         'STATUS_WAIT_HOLD': "Holding Battery (Spread-Hold)",
         'STATUS_WAIT_PV': "Waiting for PV Surplus",
         'STATUS_IDLE': "Idle / General Mode",
-        'INFO_APP_INIT': "SmartPriceCharge v6.9.5 initialized",
+        'INFO_APP_INIT': "SmartPriceCharge v6.9.6 initialized",
         'INFO_APP_TERMINATED': "SmartPriceCharge terminated",
         'ERROR_NO_PRICE_DATA': "Error: No price data available from Tibber!",
     }
@@ -268,6 +268,7 @@ class SmartPriceCharge(hass.Hass):
             self.listen_state(self.check_wallbox_disconnect, self.ev_wallbox_status_id)
         if getattr(self, 'ev_plug_sensor_id', None):
             self.listen_state(self.check_wallbox_disconnect, self.ev_plug_sensor_id)
+            self.listen_state(self._ev_plugged, self.ev_plug_sensor_id)
 
         delay = int(self.args.get('startup_delay_seconds', 120))
         self.run_in(self.start_app_routine, delay)
@@ -716,26 +717,59 @@ class SmartPriceCharge(hass.Hass):
     # AUTO-ERSPARNIS (v6.9): Ø-Preis im Anstecker-Fenster vs. tatsächlich bezahlter Ø-Preis
     # ==========================================================
     def _ev_load(self):
+        self._ev_days = {}
+        self._ev_sessions = []
         try:
             if self._ev_file and os.path.exists(self._ev_file):
                 with open(self._ev_file, 'r', encoding='utf-8') as f:
                     data = json.load(f)
-                if isinstance(data, dict) and isinstance(data.get('days'), dict):
-                    self._ev_days = {k: float(v) for k, v in data['days'].items()}
+                if isinstance(data, dict):
+                    if isinstance(data.get('days'), dict):
+                        self._ev_days = {k: float(v) for k, v in data['days'].items()}
+                    if isinstance(data.get('sessions'), list):
+                        self._ev_sessions = [x for x in data['sessions'] if isinstance(x, dict) and 't' in x and 'price' in x]
         except Exception:
             self._ev_days = {}
+            self._ev_sessions = []
 
     def _ev_save(self):
         try:
             if self._ev_file:
                 with open(self._ev_file, 'w', encoding='utf-8') as f:
-                    json.dump({'days': self._ev_days}, f)
+                    json.dump({'days': self._ev_days, 'sessions': self._ev_sessions}, f)
         except Exception as e:
             if self.log_debug_level:
                 self.log(f"EV-Statistik: Speichern fehlgeschlagen: {e}", level="WARNING")
 
+    def _price_at(self, now):
+        """Tibber-Preis der aktuellen Viertelstunde (oder None)."""
+        prices = self._safe_get_state(self.price_sensor_id, attribute='today', default=[])
+        if isinstance(prices, list):
+            for i, p in enumerate(prices):
+                if isinstance(p, dict) and 'total' in p:
+                    dt = self._parse_slot_time(p, i, now.date(), now.tzinfo)
+                    if dt <= now < dt + timedelta(minutes=15):
+                        return float(p['total'])
+        return None
+
+    def _ev_plugged(self, entity, attribute, old, new, kwargs):
+        """Auto wird angesteckt: den Preis in diesem Moment merken (Vergleichspreis fürs Auto)."""
+        on = ('on', 'true', '1')
+        if str(new).lower() not in on or str(old).lower() in on:
+            return
+        now = self.get_now()
+        price = self._price_at(now)
+        if price is None:
+            return
+        self._ev_sessions.append({'t': now.strftime('%Y-%m-%d %H:%M'), 'price': round(price, 5)})
+        prefix = now.strftime('%Y-%m')
+        self._ev_sessions = [x for x in self._ev_sessions if str(x['t']).startswith(prefix)][-200:]
+        self._ev_save()
+        if self.log_debug_level:
+            self.log(f"EV angesteckt {now.strftime('%H:%M')}: Preis {price:.3f} EUR/kWh gemerkt", level="INFO")
+
     def _ev_update(self, now, prices_today):
-        """Merkt sich den Ø-Preis des Anstecker-Fensters pro Tag und schreibt die Auto-Kennzahlen als Sensoren."""
+        """Merkt Ø-Preise je Tag im Anstecker-Fenster und schreibt die Auto-Kennzahlen als Sensoren."""
         day_key = now.strftime('%Y-%m-%d')
         prefix = now.strftime('%Y-%m')
         window = []
@@ -751,8 +785,15 @@ class SmartPriceCharge(hass.Hass):
                 self._ev_days[day_key] = avg
                 self._ev_save()
 
-        vals = [v for k, v in self._ev_days.items() if k.startswith(prefix)]
-        vergleich = (sum(vals) / len(vals)) if vals else None
+        # Vergleichspreis: Ø der Preise beim Anstecken; ohne Anstecker-Daten das Fenster 14-15 Uhr
+        plug = [float(x['price']) for x in self._ev_sessions if str(x['t']).startswith(prefix)]
+        if plug:
+            vergleich = sum(plug) / len(plug)
+            vgl_name = 'Auto: Ø-Preis beim Anstecken (Monat)'
+        else:
+            vals = [v for k, v in self._ev_days.items() if k.startswith(prefix)]
+            vergleich = (sum(vals) / len(vals)) if vals else None
+            vgl_name = f'Auto: Ø-Preis {self.ev_compare_from_h}-{self.ev_compare_to_h} Uhr (Monat)'
         kwh = self._get_float_state(self.tibber_wb_kwh_id, default=0.0)
         cost = self._get_float_state(self.tibber_wb_cost_id, default=0.0)
         ist = (cost / kwh) if kwh > 0.5 else None
@@ -768,10 +809,10 @@ class SmartPriceCharge(hass.Hass):
                     self.log(f"EV-Sensor {eid}: {e}", level="WARNING")
 
         _put('sensor.smart_ev_ist_preis_monat', ist, '€/kWh', 'Auto: bezahlt Ø pro kWh (Monat)', 'mdi:currency-eur', 4)
-        _put('sensor.smart_ev_vergleichspreis_monat', vergleich, '€/kWh', f'Auto: Ø-Preis {self.ev_compare_from_h}-{self.ev_compare_to_h} Uhr (Monat)', 'mdi:clock-outline', 4)
-        _put('sensor.smart_ev_ersparnis_monat', ersparnis, '€', 'Auto: Ersparnis gegen Anstecker-Preis (Monat)', 'mdi:piggy-bank', 2)
+        _put('sensor.smart_ev_vergleichspreis_monat', vergleich, '€/kWh', vgl_name, 'mdi:clock-outline', 4)
+        _put('sensor.smart_ev_ersparnis_monat', ersparnis, '€', 'Auto: Ersparnis gegen Vergleichspreis (Monat)', 'mdi:piggy-bank', 2)
 
-        # Gesamt = Haus (Entladen + PV-Direkt, ohne Auto) + Auto (Ersparnis gegen Anstecker-Preis)
+        # Gesamt = Haus (Entladen + PV-Direkt, ohne Auto) + Auto
         haus = self._get_tracking_state(self.discharge_savings_month_id) + self._get_tracking_state(self.pv_savings_month_id)
         _put('sensor.smart_ersparnis_haus_monat', haus, '€', 'Ersparnis Haus (Entladen + PV-Direkt, Monat)', 'mdi:home-lightning-bolt', 2)
         if ersparnis is not None:
@@ -1548,7 +1589,7 @@ class SmartPriceCharge(hass.Hass):
             gesamt = haus + auto_sav
             if auto_kwh > 0:
                 auto_txt = (f"Auto (Netzstrom laut Tibber, Monat): {auto_kwh:.1f} kWh, bezahlt im Schnitt {auto_ist:.3f} EUR/kWh. "
-                            f"Vergleich: Ø-Preis 14-15 Uhr {auto_vgl:.3f} EUR/kWh. "
+                            f"Vergleichspreis (Ø-Preis beim Anstecken): {auto_vgl:.3f} EUR/kWh. "
                             f"Auto-Ersparnis: {auto_sav:.2f} EUR (negativ = teurer als beim Anstecken). ")
             else:
                 auto_txt = "Auto: keine Daten. "

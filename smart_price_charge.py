@@ -1,5 +1,5 @@
 # ==============================================================================
-# SmartPriceCharge (v6.9.3 - bedarfsorientiertes Ladeziel, Peak-Absicherung, PV-Bilanz)
+# SmartPriceCharge (v6.9.4 - bedarfsorientiertes Ladeziel, Peak-Absicherung, PV-Bilanz)
 # ==============================================================================
 # AppDaemon Application for Intelligent Battery & EV Charging with Tibber & GoodWe
 # ==============================================================================
@@ -14,7 +14,7 @@ from time import sleep as _sleep
 import threading
 from datetime import datetime, time, timedelta
 
-APP_VERSION = "6.9.3"
+APP_VERSION = "6.9.4"
 
 WEATHER_PV_FACTOR = {
     'sunny': 1.0,
@@ -49,7 +49,7 @@ TRANSLATIONS = {
         'STATUS_WAIT_HOLD': "Warten (Spread-Hold)",
         'STATUS_WAIT_PV': "Warten auf PV-Überschuss",
         'STATUS_IDLE': "Standby / Normalbetrieb",
-        'INFO_APP_INIT': "SmartPriceCharge v6.9.3 gestartet",
+        'INFO_APP_INIT': "SmartPriceCharge v6.9.4 gestartet",
         'INFO_APP_TERMINATED': "SmartPriceCharge beendet",
         'ERROR_NO_PRICE_DATA': "Fehler: Keine Preisdaten von Tibber verfügbar!",
     },
@@ -74,7 +74,7 @@ TRANSLATIONS = {
         'STATUS_WAIT_HOLD': "Holding Battery (Spread-Hold)",
         'STATUS_WAIT_PV': "Waiting for PV Surplus",
         'STATUS_IDLE': "Idle / General Mode",
-        'INFO_APP_INIT': "SmartPriceCharge v6.9.3 initialized",
+        'INFO_APP_INIT': "SmartPriceCharge v6.9.4 initialized",
         'INFO_APP_TERMINATED': "SmartPriceCharge terminated",
         'ERROR_NO_PRICE_DATA': "Error: No price data available from Tibber!",
     }
@@ -200,6 +200,8 @@ class SmartPriceCharge(hass.Hass):
         # Winter-Parameter
         self.home_battery_priority_soc = float(self.args.get('home_battery_priority_soc', 95.0))
         self.home_battery_priority_hysteresis = float(self.args.get('home_battery_priority_hysteresis', 5.0))
+        # Boost: Hausakku bleibt im Standby, solange er über dieser Reserve liegt (Akku bleibt für den Abend)
+        self.boost_battery_reserve_soc = float(self.args.get('boost_battery_reserve_soc', 30.0))
 
         # Status & Tracking Helfer
         self.dashboard_status_text_id = self.args.get('dashboard_status_text_id', 'input_text.tibber_smart_charge_status')
@@ -798,7 +800,7 @@ class SmartPriceCharge(hass.Hass):
 
         if cur_batt_pwr < -100:
             charged_kwh_min = (abs(cur_batt_pwr) / 1000.0) * (1.0 / 60.0)
-            pv_surplus_w = max(0.0, cur_pv - cur_house)
+            pv_surplus_w = max(0.0, cur_pv - house_wo_car)
             pv_part_kwh = min(charged_kwh_min, (pv_surplus_w / 1000.0) * (1.0 / 60.0))
             grid_part_kwh = max(0.0, charged_kwh_min - pv_part_kwh)
 
@@ -897,6 +899,9 @@ class SmartPriceCharge(hass.Hass):
         cur_batt_pwr = self._get_float_state(self.battery_power_sensor_id, default=0.0)
         cur_grid = self._get_float_state(self.grid_power_import_export_sensor_id, default=0.0)
         cur_house = self._get_float_state(self.current_house_consumption_w_id, default=300.0)
+        # Der Hausverbrauch enthält die Wallbox. Die Planung soll nur das Haus sehen.
+        wb_power_w = self._get_float_state(self.wallbox_power_sensor_id, default=0.0)
+        house_wo_car = max(0.0, cur_house - wb_power_w)
         self._pv_track(now, cur_pv, self._get_float_state(self.pv_forecast_today_remaining_id, default=0.0))
 
         dod = self._get_float_state(self.min_soc_discharge_id, default=90.0)
@@ -1155,7 +1160,7 @@ class SmartPriceCharge(hass.Hass):
             pv_hours, pv_share, pv_uses_tomorrow = self._pv_window(now, deadline, is_daylight_plan)
             pv_fc_kwh = fc_tmrw if pv_uses_tomorrow else fc_rem
             avg_24h_w = max(200.0, min(self.max_load_w, self._get_float_state(self.avg_consumption_sensor_id, default=500.0)))
-            plan_load_w = max(200.0, 0.5 * avg_24h_w + 0.5 * min(self.max_load_w, cur_house))
+            plan_load_w = max(200.0, 0.5 * avg_24h_w + 0.5 * min(self.max_load_w, house_wo_car))
             if pv_hours > 0:
                 pv_surplus_kwh = max(0.0, pv_fc_kwh * pv_share - (plan_load_w / 1000.0) * pv_hours) * pv_sf
 
@@ -1351,12 +1356,17 @@ class SmartPriceCharge(hass.Hass):
         # ==========================================================
         charge_toggle_on = False
         # PV (abzüglich Haus) lastet den Lader schon (fast) aus -> kein Netzstrom nötig
-        pv_saturates = (cur_pv - cur_house) >= 0.8 * charge_pwr * 1000.0
+        pv_saturates = (cur_pv - house_wo_car) >= 0.8 * charge_pwr * 1000.0
         # EV lädt gerade per Netz (Boost oder günstiger Slot) -> Hausakku darf nicht ins Auto entladen
         ev_grid_slot = ev_active and (is_manual_override or (ev_current_soc < ev_grid_target and ev_is_cheap_now))
 
+        # 0. BOOST: Auto lädt aus dem Netz, der Hausakku bleibt im Standby (für den Abend), solange er über der Reserve liegt
+        if is_manual_override and cur_soc >= self.boost_battery_reserve_soc:
+            self._set_inverter_mode(self.mode_backup)
+            if self.dashboard_status_text_id:
+                self.set_state(self.dashboard_status_text_id, state=f"Boost aktiv: Auto lädt aus dem Netz, Hausakku Standby ({cur_soc:.0f}%)")
         # 1. EV-SCHUTZ (Wenn Auto lädt und Hausakku < 50% -> Hausakku im Standby schützen)
-        if (ev_active or is_manual_override) and cur_soc < 50:
+        elif (ev_active or is_manual_override) and cur_soc < 50:
             self._set_inverter_mode(self.mode_backup)
             if self.dashboard_status_text_id:
                 self.set_state(self.dashboard_status_text_id, state="EV aktiv: Hausakku Standby (Schutz <50%)")
@@ -1393,12 +1403,12 @@ class SmartPriceCharge(hass.Hass):
                     self._set_inverter_mode(self.mode_backup)
                     if self.dashboard_status_text_id:
                         self.set_state(self.dashboard_status_text_id, state="EV lädt (Netz): Hausakku Standby")
-                elif should_hold and cur_pv < (cur_house - 150.0):
+                elif should_hold and cur_pv < (house_wo_car - 150.0):
                     # PV deckt das Haus nicht: im Modus 'auto' würde der Akku vor dem Peak entladen.
                     # Es gibt keinen PV-Überschuss, also geht durch Standby auch nichts verloren.
                     self._set_inverter_mode(self.mode_backup)
                     if self.dashboard_status_text_id:
-                        self.set_state(self.dashboard_status_text_id, state=f"{self.T['STATUS_WAIT_HOLD']} (PV {cur_pv:.0f}W < Haus {cur_house:.0f}W, Akku für Peak {plan_peak_price:.2f}€)")
+                        self.set_state(self.dashboard_status_text_id, state=f"{self.T['STATUS_WAIT_HOLD']} (PV {cur_pv:.0f}W < Haus {house_wo_car:.0f}W, Akku für Peak {plan_peak_price:.2f}€)")
                 else:
                     self._set_inverter_mode(self.mode_general)
                     if self.dashboard_status_text_id:

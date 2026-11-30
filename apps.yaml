@@ -69,6 +69,15 @@ smart_price_charge:
   # pv_energy_today_sensor_id: sensor.DEIN_PV_TAGESERTRAG                     # optional: Tagesertrag des Wechselrichters (kWh); ohne Angabe summiert die App die PV-Leistung selbst
   pv_auto_calibrate: false    # true: Sicherheitsfaktor automatisch aus den letzten 7 Tagen (mind. 3 Tage) ableiten
 
+  # --- v6.9: Auto-Ersparnis, Einspeisevergütung, Gesamtsumme ---
+  feed_in_price_eur: 0.08             # Einspeisevergütung (EUR/kWh): Einstand von PV-Strom im Akku und Wert von PV-Direkt
+  ev_compare_from_h: 14               # Anstecker-Fenster: Vergleichspreis fürs Auto (Stunde, ab)
+  ev_compare_to_h: 15                 # bis (ohne diese Stunde)
+  # tibber_wallbox_kwh_id: sensor.tibber_wallbox_kwh_monat      # Tibber-Netzbezug des Autos (Monat, kWh)
+  # tibber_wallbox_kosten_id: sensor.tibber_wallbox_kosten_monat # Tibber-Kosten des Autos (Monat, EUR)
+  # wallbox_power_sensor_id: sensor.goe_315255_nrg_11            # Wallbox-Leistung (W), wird aus dem Hausverbrauch herausgerechnet
+  # ev_stats_file: /config/appdaemon/ev_stats.json              # optional: Speicherort der Tageswerte fürs Auto
+
   # Sleep-Over Settings
   sleep_over_soc: 30.0
   morning_min_diff: 0.10

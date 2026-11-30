@@ -1,119 +1,95 @@
+# SmartPriceCharge (v6.9.3)
 
-# 🔋 SmartPriceCharge v4.3.31 (Redundanz Edition / Türsteher Modus) für Home Assistant
+AppDaemon-App für Home Assistant. Sie steuert einen GoodWe-Hausakku und eine go-e-Wallbox nach **Tibber-Viertelstundenpreisen** und **PV-Prognose** (Solcast). Ziel: Netzstrom nur dann kaufen, wenn es sich lohnt, und das E-Auto so laden, dass es morgens bereit ist.
 
-**Intelligente Hausakku- & E-Auto-Steuerung für dynamische Strompreise (Tibber) & PV-Überschuss – Optimiert für Nulleinspeisung, maximalen Eigenverbrauch und KI-gestützte Analyse.**
-
-Dieses AppDaemon-Skript verwandelt dein Smart Home in einen intelligenten Hybrid-Strom-Broker. Es steuert deinen Wechselrichter (primär GoodWe) und deine Wallbox (go-e Charger) basierend auf Tibber-Preisen, Solar-Prognosen und deinem Hausverbrauch, um die Stromkosten zu minimieren und die Hardware zu schonen.
-
----
-
-## ✨ Was ist neu? (Changelog v4.1 ➔ v4.3.31)
-
-Das Skript wurde massiv für die **Unabhängigkeit von Autohersteller-Cloud-Diensten** (insb. VW) und die perfekte Symbiose mit der go-e Wallbox umgebaut:
-
-* 🛡️ **Der "Türsteher-Modus" (VW API Fallback & Redundanz):** Volkswagen blockiert zunehmend Drittanbieter-APIs (Error 403). Dieses Skript fängt den Fehler ab! Es verlässt sich nicht mehr zwingend auf die VW-Cloud. Stattdessen liest es den SoC des Autos über Tibber (`sensor.id_4_ladezustand_2`) aus. Sobald das in Home Assistant eingestellte Ziel erreicht ist, kappt das Skript der Wallbox hart den Strom.
-* 🌗 **Trennung von Netz- und PV-Ziel:** Das System ist nun geizig beim Netzkauf, aber maximal offen für die Sonne:
-  * **Nachts (Grid):** Lädt in den günstigsten Tibber-Stunden nur bis zu deinem eingestellten Dashboard-Slider (z. B. 40 %). Ladeverluste (10 % AC/DC) werden automatisch einkalkuliert.
-  * **Tagsüber (PV):** Sobald PV-Überschuss da ist, lädt das Auto kostenlos immer bis mindestens **80 %** weiter, um die Sonne optimal zu nutzen.
-* 🤝 **PV-Delegation (Anti-Ping-Pong):** Das Python-Skript greift bei PV-Überschuss nicht mehr manuell ein. Es schaltet die Wallbox auf "Eco" & "Neutral" und übergibt die sekundengenaue PV-Feinregelung komplett an die go-e Wallbox (via HA Automation).
-* 🔢 **Numeric APIv2 Mapping:** Behebt Übersetzungsfehler in Home Assistant. Das Skript spricht jetzt stur die Maschinensprache der go-e Wallbox (z.B. 0, 1, 2, 3, 4).
-* 🏖️ **Dynamische Sommer-Bremse:** Das Skript blockiert nachts das Vollladen des Hausakkus, wenn morgen viel Sonne kommt – aber **nur**, wenn das E-Auto morgen auch zu Hause ist und den Strom nicht selbst braucht!
+> **Status:** Eigenprojekt, im Einsatz auf einer Installation. Nicht auf allen Installationen getestet. Nutzung auf eigene Gefahr (siehe Lizenz).
 
 ---
 
-## 🔋 Smarte Hausakku-Steuerung (Das bewährte Herzstück)
+## Funktionen
 
-* 🧠 **Dynamischer Smart Hold:** Die "Warte-Logik" passt sich deinem Akkustand an!
-  * **Akku voll:** Nutzt den Akku auch bei mittelhohen Preisen, um Energieverschwendung zu vermeiden.
-  * **Akku leer:** Spart die Energie exklusiv für den absoluten Preis-Peak des Tages auf.
-* 📉 **Günstig Laden (Eco Charge):** Lädt den Hausakku nachts aus dem Netz, wenn der Strompreis extrem niedrig ist und die PV-Prognose für den kommenden Tag nicht ausreicht.
-* ☀️ **Multi-Forecast PV-Integration:** Nutzt drei verschiedene Prognose-Werte (Aktuelle Stunde, Nächste Stunde, Rest des Tages) sowie einen Peak-Time-Sensor, um Wolkenphasen zu überbrücken und unnötiges Netzladen zu verhindern.
-* 💰 **Kosten-Tracking:** Berechnet live die Ersparnis gegenüber einem Referenzpreis und trackt Ladekosten sowie Entlade-Gewinne für dein Dashboard.
-* ❤️ **Safety Heartbeat:** Überwacht den Wechselrichter-Status und sendet Befehle alle 15 Minuten erneut, falls sie (z.B. durch WLAN-Probleme) nicht ankamen.
-* 🚫 **Fokus auf Eigenverbrauch:** Die Logik ist speziell darauf ausgelegt, nicht ins Netz einzuspeisen, sondern den Akku exklusiv für den Hausverbrauch zu nutzen (Nulleinspeisung/Zero Export Optimierung).
-
----
-
-## 🚗 E-Auto & Wallbox-Logik (Der Offline-Trick)
-
-Da Auto-Hersteller Cloud-APIs oft sperren (wie aktuell VW), nutzt dieses Skript eine **Redundanz-Logik**, um dich zu 100 % unabhängig zu machen.
-
-### Wie das Setup für VW-Fahrer (Offline-Trick) funktioniert:
-
-1. **Auto auf 100 % stellen:** Du stellst im Auto selbst (oder in der VW-App) das Ladelimit **einmalig dauerhaft auf 100 %**.
-2. **Dashboard ist der Boss:** Du steuerst dein Ladeziel ab sofort nur noch über den Slider in Home Assistant.
-3. **Der Türsteher arbeitet:** Das Skript liest den Ladestand über deinen Tibber-Dongle aus. Sobald dein Home Assistant Slider-Wert erreicht ist, schaltet das Skript die Wallbox ab.
-4. **VW-Sync (Bonus):** Funktioniert die VW-API doch einmal (z.B. via HACS), synchronisiert das Skript deinen Slider zur Sicherheit auch direkt mit der VW-Cloud. Fällt die Cloud aus, loggt das Skript einen Fehler, aber der Ladevorgang funktioniert dank "Türsteher" trotzdem perfekt!
-
-### Weitere EV-Features:
-
-* 🚀 **Der "WAF-Boost" (Wife Acceptance Factor):** Eine Notfall-Taste. Ignoriert Preise, schaltet die Wallbox sofort auf 11kW und zwingt den Hausakku in den Standby (`mode_backup`), damit das Auto nicht den teuren Haus-Speicher leersaugt.
-* 📅 **Montags-Garantie (Pendler-Sicherheit):** Das System garantiert, dass das E-Auto jeden Montagmorgen (dynamisch bis zu deiner eingestellten Abfahrtszeit) einen definierten Mindestladestand (z.B. 80%) für den Arbeitsweg hat.
+- **Preisplanung:** Erkennt Preisberge (Peak), berechnet den Bedarf des teuren Fensters und lädt nur in Slots, die sich gegen den Peak lohnen.
+- **Bedarfsorientiertes Ladeziel:** Das Ladeziel aus dem Dashboard ist die Obergrenze. Geladen wird nur, was das teure Fenster verbraucht (plus Puffer).
+- **Morgen-Brücke:** Lädt nachts gerade so viel, dass der Akku den Morgen-Peak übersteht. Sonnige Morgen werden berücksichtigt (PV übernimmt kurz nach Sonnenaufgang).
+- **PV-Prognose:** Tagesbilanz aus Prognose minus Hauslast. Optionale Kalibrierung (Prognose gegen gemessene PV) mit automatischem Sicherheitsfaktor.
+- **Hausakku:** Netzladen in geplanten Slots, auch bei Sonne. PV-Vorrang, solange der Akku unter 95 % liegt. Standby und Hold vor dem Peak.
+- **E-Auto:**
+  - Tagesziel (`ev_target_soc`) mit Netzladen in den günstigsten Stunden
+  - Pendler-Ziel für Montagmorgen (ab Sonntag 12 Uhr bis zur Abfahrt)
+  - Boost-Schalter: lädt sofort mit voller Leistung bis mindestens 80 %, danach schaltet die App selbst zurück
+  - PV-Laden über den Eco-Modus der Wallbox (Neutral) mit einer PV-Sync-Automation
+  - Stecker-Reflex: bei abgestecktem Auto geht die Wallbox auf Aus
+- **Statistik (monatlich):**
+  - Entlade-Gewinn des Akkus (Verkaufspreis minus Einstand inkl. Verluste; PV-Strom im Akku mit der Einspeisevergütung bewertet)
+  - PV-Direkt (vermiedener Netzbezug, bewertet mit Preis minus Einspeisevergütung)
+  - Auto-Ersparnis gegen den Durchschnittspreis im Anstecker-Fenster (Standard 14 bis 15 Uhr)
+  - Gesamtsumme Haus plus Auto
+- **KI-Auswertung (Gemini):** Sonntags um 18 Uhr und per Button. Mit Modell-Fallback bei nicht verfügbaren Modellen, Timeouts und Überlastung (429/500/503).
 
 ---
 
-## 🤖 KI-Auswertung (Gemini-Ready)
+## Voraussetzungen
 
-Das Skript sammelt Systemdaten und triggert jeden Sonntag um 20:00 Uhr (oder manuell auf Knopfdruck) eine Schnittstelle zur Auswertung durch eine Künstliche Intelligenz. Diese generiert Optimierungspotenziale und liefert einen detaillierten Wochenbericht über deine Ersparnisse.
+- Home Assistant mit dem AppDaemon-Add-on
+- **Tibber-Integration** mit Preisdaten (`today`/`tomorrow` mit `total` und `startsAt`)
+- **GoodWe-Wechselrichter** (z. B. über HACS), mit Sensoren für PV-Leistung, Hausverbrauch, Batterieleistung und SoC
+- **go-e Charger** (API v2), Integration mit Energie- und Modus-Entitäten
+- **Solcast** oder eine vergleichbare PV-Prognose
+- Optional: Sensor für den Akkustand des E-Autos (z. B. VW-Integration oder Tibber)
+- Optional: Gemini-API-Schlüssel für die KI-Auswertung
 
 ---
 
-## 🛠 Voraussetzungen & Installation
+## Installation
 
-* Home Assistant & AppDaemon Add-on.
-* Tibber API Token.
-* Wechselrichter Integration (z.B. GoodWe via HACS).
-* E-Auto / Wallbox Integration (z.B. go-e Charger & Tibber / VW ID Integration).
-* Solar Forecast (z.B. Solcast oder Forecast.Solar).
+1. `smart_price_charge.py` in den `apps`-Ordner von AppDaemon kopieren.
+2. Den Block `smart_price_charge:` aus der `apps.yaml` übernehmen und die Entitäten an deine Installation anpassen.
+3. **Zugangsdaten nicht ins Repo schreiben.** Den Gemini-Schlüssel in der `secrets.yaml` des AppDaemon-Ordners ablegen:
+   ```yaml
+   gemini_api_key: "DEIN_SCHLUESSEL"
+   ```
+   In der `apps.yaml` steht dann `gemini_api_key: !secret gemini_api_key`.
+4. Die Helfer aus der Tabelle unten anlegen.
+5. Die PV-Sync-Automation für die go-e-Wallbox anlegen (siehe unten) und das **Vorzeichen des Netzwerts prüfen**.
+6. AppDaemon neu starten. Im Log muss `SmartPriceCharge v6.9.3 gestartet` erscheinen.
 
-### 1. Tibber REST-Sensor anlegen
+### Helfer (Auswahl)
 
-Füge dies in deine `configuration.yaml` ein (ersetze `DEIN_TIBBER_TOKEN`):
+| Typ | Entität | Zweck |
+|---|---|---|
+| Schalter | `input_boolean.tibber_smart_charge_app_aktiv` | Hauptschalter der App |
+| Schalter | `input_boolean.ev_laden_aktiv` | Planung für das E-Auto an/aus |
+| Schalter | `input_boolean.ev_boost_mode` | Boost: sofort laden bis mindestens 80 % |
+| Button | `input_button.start_ki_analyse` | KI-Auswertung starten |
+| Zahl | `input_number.batteriekapazitaet_kwh` | Nutzbare Akkugröße |
+| Zahl | `input_number.ladeleistung_kw` | Ladeleistung des Hausakkus |
+| Zahl | `input_number.ladeziel_soc_prozent` | Ladeziel des Hausakkus (Obergrenze) |
+| Zahl | `input_number.anzahl_guenstigste_ladestunden` | **Anzahl 15-Minuten-Slots**, nicht Stunden (16 = 4 Stunden) |
+| Zahl | `input_number.ev_target_soc` | Tagesziel des E-Autos |
+| Zahl | `input_number.ev_montag_sicherheits_soc` | Pendler-Ziel für Montag |
+| Zeit | `input_datetime.ev_montag_abfahrtszeit` | Abfahrtszeit am Montag |
+| Zahl | `input_number.ev_immediate_charge_price` | Sofort-Laden unter diesem Preis (EUR/kWh) |
+| Zahl | `input_number.tibber_entladeschwelle_eur_per_kwh` | Entladeschwelle (Untergrenze) |
+| Zahl | `input_number.pv_prognose_ladeschwelle_kw` | PV-Schwelle für die Sonnen-Erkennung |
+| Zahl | `input_number.aktuelle_pv_ladeschwelle_w` | Aktuelle PV-Leistung, ab der Sonne gilt |
+| Zahl | `input_number.tibber_smart_discharge_ersparnis_monat` | Statistik: Entlade-Gewinn |
+| Zahl | `input_number.tibber_smart_pv_savings_monat` | Statistik: PV-Direkt |
+| Text | `input_text.tibber_smart_charge_status` | Status-Text des Akkus |
+| Text | `input_text.ev_ladeplan` | Ladeplan des E-Autos |
+| Text | `input_text.smart_charge_ki_empfehlung` | Ergebnis der KI-Auswertung |
 
-```yaml
-sensor:
-  - platform: rest
-    name: Tibber Preise Vorhersage (REST)
-    resource: [https://api.tibber.com/v1-beta/gql](https://api.tibber.com/v1-beta/gql)
-    method: POST
-    scan_interval: 300
-    headers:
-      Authorization: "Bearer DEIN_TIBBER_TOKEN"
-      Content-Type: application/json
-    payload: >-
-      { "query": "{ viewer { homes { currentSubscription { priceInfo { today { total startsAt } tomorrow { total startsAt } } } } } }" }
-    json_attributes_path: "$.data.viewer.homes[0].currentSubscription.priceInfo"
-    value_template: "{{ value_json.today[0].total }}" 
-    json_attributes:
-      - today
-      - tomorrow
+Die App legt außerdem diese Sensoren an, du brauchst sie nicht selbst zu erstellen:
+- `sensor.smart_ev_ist_preis_monat`: bezahlter Durchschnitt pro kWh fürs Auto
+- `sensor.smart_ev_vergleichspreis_monat`: Durchschnittspreis im Anstecker-Fenster
+- `sensor.smart_ev_ersparnis_monat`: Auto-Ersparnis
+- `sensor.smart_ersparnis_haus_monat`: Haus-Ersparnis (Entladen plus PV-Direkt)
+- `sensor.smart_ersparnis_gesamt_monat`: Haus plus Auto
 
-```
+Die Auto-Zahlen (kWh, Kosten) kommen aus Tibber-Sensoren (`sensor.tibber_wallbox_kwh_monat` und `sensor.tibber_wallbox_kosten_monat`), die ein separates AppDaemon-Skript aus der Tibber-API füllt (liegt nicht im Repo).
 
-### 2. Helfer erstellen (Input Helper)
+### PV-Sync-Automation (go-e)
 
-Erstelle in Home Assistant folgende Entitäten unter *Einstellungen -> Geräte & Dienste -> Helfer*:
-
-| **Typ** | **Entity ID** | **Beschreibung** |
-| --- | --- | --- |
-| **Schalter** | `input_boolean.tibber_smart_charge_app_aktiv` | Hauptschalter der App |
-| **Schalter** | `input_boolean.tibber_guenstige_ladestunde` | Zeigt aktive Hausakku-Ladung an |
-| **Schalter** | `input_boolean.ev_boost_mode` | Aktiviert sofortiges 11kW Laden (WAF-Boost) |
-| **Button** | `input_button.start_ki_analyse` | Startet manuell die KI-Auswertung |
-| **Nummer** | `input_number.batteriekapazitaet_kwh` | Größe des Hausakkus in kWh |
-| **Nummer** | `input_number.ladeleistung_kw` | Max. AC-Ladeleistung Hausakku |
-| **Nummer** | `input_number.ladeziel_soc_prozent` | Ziel-SoC des Hausakkus |
-| **Nummer** | `input_number.ev_target_soc` | **Tages-Ziel** des E-Autos (Tibber-Limit) |
-| **Nummer** | `input_number.ev_montag_sicherheits_soc` | **Pendler-Ziel** für Montagmorgen |
-| **Uhrzeit** | `input_datetime.ev_montag_abfahrtszeit` | Abfahrtszeit am Montag (z.B. 08:30) |
-| **Nummer** | `input_number.tibber_entladeschwelle...` | Preislimit für Hausakku-Entladung |
-| **Text** | `input_text.tibber_smart_charge_status` | Aktueller Status-Text Hausakku |
-
-*(Hinweis: Für das detaillierte Kosten-Tracking werden zusätzliche `input_number` Helfer für Monat/Gesamt benötigt, siehe Code-Kommentare).*
-
-### 3. PV-Delegation Automation (go-e Charger)
-
-Damit die Wallbox den PV-Strom absolut sekundengenau regelt, erstelle diese Automation direkt in Home Assistant:
+Damit die Wallbox den PV-Überschuss sekundengenau bekommt, sendet diese Automation alle 10 Sekunden die Netz-, PV- und Akkuwerte:
 
 ```yaml
 alias: "Wallbox: PV-Überschuss synchronisieren (go-e)"
@@ -128,27 +104,60 @@ actions:
       pgrid: "{{ states('sensor.active_power_total_inverted') | float(0) }}"
       ppv: "{{ states('sensor.pv_power') | float(0) }}"
       pakku: "{{ states('sensor.battery_power') | float(0) }}"
-
 ```
+
+**Achtung:** Die Vorzeichen von `pgrid` und `pakku` müssen zur Konvention der go-e-Wallbox passen. Prüfe das an einem sonnigen Tag, an dem die Wallbox PV-Überschuss anzeigt. Die Entitäten sind Beispiele aus einer GoodWe-Installation.
+
+Die Wallbox sollte die Phasenumschaltung auf **Automatisch** stehen haben. Bei dreiphasigem Dauerbetrieb startet das PV-Laden erst ab etwa 4,2 kW Überschuss, mit Automatik ab 1,4 kW (einphasig).
 
 ---
 
-## 🧠 Entscheidungs-Logik (Prioritäten)
+## Konfiguration (wichtigste Schlüssel)
 
-Das Skript prüft jede Minute den Status deines Hauses in einer strengen Hierarchie:
+Alle Schlüssel sind in der Beispiel-`apps.yaml` kommentiert. Die Standardwerte stehen im Code.
 
-1. 🚀 **WAF-Boost (Prio 0):** Boost aktiv? -> Hausakku geht sofort in Standby, E-Auto lädt mit voller Leistung aus dem Netz.
-2. 🔴 **Hochpreis-Entladung (Prio 1):** Preis > Schwelle? -> Haus wird aus dem Akku versorgt, Wallbox wird abgewürgt.
-3. 🔵 **Smart Charge (Prio 2):** Billigste Stunden in der Nacht? -> Hausakku und/oder Auto laden günstig auf ihr jeweiliges Netz-Ziel.
-4. ☀️ **PV-Optimierung (Prio 3):** PV dominant? -> Überschuss fließt bevorzugt in den Hausakku. Die Wallbox bekommt "Freigabe" (Eco-Modus) und regelt den PV-Strom für das Auto stufenlos intern.
-5. ✋ **Smart Hold / Idle (Prio 4):** Standardbetrieb. Akku wird für spätere Preis-Peaks eingefroren, Wallbox bleibt aus.
+| Schlüssel | Standard | Bedeutung |
+|---|---|---|
+| `grid_charge_in_sun` | `true` | Netzladen im geplanten Slot auch bei Sonne |
+| `need_based_target` | `true` | Ladeziel nur als Obergrenze, Bedarf aus dem teuren Fenster |
+| `peak_reserve_margin` | `0.10` | Puffer auf den Bedarf des teuren Fensters |
+| `peak_swing_eur` | `0.10` | Ab diesem Preishub zählt ein Preisberg als Peak |
+| `max_load_w` | `1000` | Obergrenze der Hauslast für die PV-Bilanz |
+| `morning_load_w` | `0` | Hauslast für den Morgenbedarf (0 = automatisch) |
+| `pv_takeover_min_kwh` | `4.0` | Ab dieser PV-Tagesprognose endet der Morgenbedarf nach Sonnenaufgang |
+| `pv_takeover_delay_h` | `2.0` | Stunden nach Sonnenaufgang, ab denen die PV das Haus übernimmt |
+| `home_battery_priority_soc` | `95` | Ab diesem Akkustand darf das Auto PV-Überschuss bekommen |
+| `inverter_stuck_after_s` | `300` | Sekunden ohne Ladeleistung, bevor die GoodWe-Integration neu geladen wird |
+| `pv_auto_calibrate` | `false` | Sicherheitsfaktor automatisch aus den letzten Tagen ableiten |
+| `feed_in_price_eur` | `0.08` | Einspeisevergütung, bewertet PV-Strom im Akku und PV-Direkt |
+| `ev_compare_from_h` / `ev_compare_to_h` | `14` / `15` | Anstecker-Fenster für den Vergleichspreis des Autos |
+| `wallbox_power_sensor_id` | `sensor.goe_315255_nrg_11` | Wallbox-Leistung, wird aus dem Hausverbrauch herausgerechnet |
+| `gemini_model` | `gemini-2.5-flash` | KI-Modell (fällt bei Bedarf auf das neueste Flash-Modell zurück) |
 
 ---
 
-## ⚠️ Haftungsausschluss & Lizenz
+## Entscheidungslogik (Reihenfolge jede Minute)
 
-Nutzung auf eigene Gefahr. Das Skript greift aktiv in die Hardware-Steuerung (Wechselrichter & Wallbox API) ein. Lizenziert unter MIT-Lizenz.
+1. **EV-Schutz:** Lädt das Auto und liegt der Akku unter 50 %, geht der Akku in Standby.
+2. **Geplantes Netzladen:** In den berechneten Slots, im Panic-Modus kurz vor dem Peak oder unter dem Sofort-Preis. Auch bei Sonne, außer die PV deckt den Lader allein.
+3. **PV-Vorrang:** Bei ausreichender Sonne lädt der Akku aus dem Überschuss. Ab 95 % Akkustand bekommt das Auto den Überschuss.
+4. **Hold:** Der Akku wird für den nächsten Peak gehalten.
+5. **Entladen:** Der Akku versorgt das Haus, bis die Reserve erreicht ist.
 
-```
+Die Wallbox steuert die App über den Modus Eco (Neutral für PV) und die Freigabe. Der Boost setzt den Modus auf Default und die Freigabe auf Ein.
 
-```
+---
+
+## Bekannte Grenzen
+
+- Die Wallbox startet PV-Laden erst ab etwa 1,4 kW Überschuss. Kleinere Überschüsse gehen ins Netz.
+- Die Tibber-Zahlen für das Auto enthalten nur den Netzstrom. PV- und Akkuanteile fehlen dort.
+- Strom, den der Akku ans Auto abgibt, zählt nicht zur Hausersparnis. Die Summe fällt dadurch eher zu niedrig aus.
+- Energiezähler des Wechselrichters aktualisieren sich nicht immer sofort. Vor Auswertungen Zählerstände prüfen.
+- Die Auto-Ersparnis ist nur so gut wie der Vergleichspreis. Lädst du sofort beim Anstecken, liegt sie nahe null.
+
+---
+
+## Lizenz und Haftung
+
+Lizenziert unter der MIT-Lizenz (siehe `LICENSE`). Die App greift in die Steuerung von Wechselrichter und Wallbox ein. Nutzung auf eigene Gefahr. Vor dem Einsatz Logs prüfen und die Grenzen für deine Hardware setzen.

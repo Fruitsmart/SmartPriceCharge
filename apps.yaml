@@ -7,7 +7,7 @@ smart_price_charge:
   startup_delay_seconds: 120
 
   # --- BASIS CONFIG & PREIS-SENSOREN ---
-  price_sensor_id: sensor.electricity_price_prognose_15min_am_rottenbach_6
+  price_sensor_id: sensor.DEIN_PREIS_SENSOR
   current_soc_sensor_id: sensor.battery_state_of_charge
   
 # --- GOODWE EMS & BETRIEBSART ---
@@ -24,8 +24,8 @@ smart_price_charge:
   inverter_max_soc_entity_id: number.goodwe_eco_mode_soc
   # Umwelt & Wetter ---
   sun_sensor_id: sun.sun
-  weather_sensor_id: weather.hildesheim
-  cloud_coverage_sensor_id: sensor.hildesheim_bewolkungsgrad
+  weather_sensor_id: weather.DEIN_WETTER
+  cloud_coverage_sensor_id: sensor.DEIN_BEWOELKUNG
 
   # PV PROGNOSE SENSOREN (Solcast) ---
   pv_forecast_sensor_id: sensor.solcast_next_hour_kwh
@@ -128,7 +128,7 @@ smart_price_charge:
   # EV / Wallbox Steuerung ---
   ev_logic_active_id: input_boolean.ev_laden_aktiv
   ev_target_soc_id: input_number.ev_target_soc
-  ev_soc_sensor_id: sensor.id_4_ladezustand_2 # Über Tibber
+  ev_soc_sensor_id: sensor.DEIN_AUTO_SOC # Über Tibber
   ev_wallbox_switch_id: select.goe_XXXXXX_frc
   ev_wallbox_amps_id: number.goe_XXXXXX_amp
   ev_pv_surplus_switch_id: switch.goe_XXXXXX_fup

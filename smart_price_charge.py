@@ -1,5 +1,5 @@
 # ==============================================================================
-# SmartPriceCharge (v6.9.6 - bedarfsorientiertes Ladeziel, Peak-Absicherung, PV-Bilanz)
+# SmartPriceCharge (v6.9.7 - bedarfsorientiertes Ladeziel, Peak-Absicherung, PV-Bilanz)
 # ==============================================================================
 # AppDaemon Application for Intelligent Battery & EV Charging with Tibber & GoodWe
 # ==============================================================================
@@ -14,7 +14,7 @@ from time import sleep as _sleep
 import threading
 from datetime import datetime, time, timedelta
 
-APP_VERSION = "6.9.6"
+APP_VERSION = "6.9.7"
 
 WEATHER_PV_FACTOR = {
     'sunny': 1.0,
@@ -49,7 +49,7 @@ TRANSLATIONS = {
         'STATUS_WAIT_HOLD': "Warten (Spread-Hold)",
         'STATUS_WAIT_PV': "Warten auf PV-Überschuss",
         'STATUS_IDLE': "Standby / Normalbetrieb",
-        'INFO_APP_INIT': "SmartPriceCharge v6.9.6 gestartet",
+        'INFO_APP_INIT': "SmartPriceCharge v6.9.7 gestartet",
         'INFO_APP_TERMINATED': "SmartPriceCharge beendet",
         'ERROR_NO_PRICE_DATA': "Fehler: Keine Preisdaten von Tibber verfügbar!",
     },
@@ -74,7 +74,7 @@ TRANSLATIONS = {
         'STATUS_WAIT_HOLD': "Holding Battery (Spread-Hold)",
         'STATUS_WAIT_PV': "Waiting for PV Surplus",
         'STATUS_IDLE': "Idle / General Mode",
-        'INFO_APP_INIT': "SmartPriceCharge v6.9.6 initialized",
+        'INFO_APP_INIT': "SmartPriceCharge v6.9.7 initialized",
         'INFO_APP_TERMINATED': "SmartPriceCharge terminated",
         'ERROR_NO_PRICE_DATA': "Error: No price data available from Tibber!",
     }
@@ -273,8 +273,28 @@ class SmartPriceCharge(hass.Hass):
         delay = int(self.args.get('startup_delay_seconds', 120))
         self.run_in(self.start_app_routine, delay)
 
+    def _check_entities(self):
+        """Prüft beim Start, ob die konfigurierten Entitäten in Home Assistant existieren, und meldet fehlende."""
+        missing = []
+        for key, value in self.args.items():
+            if not (key.endswith('_id') or key.endswith('_sensor_id')) or not isinstance(value, str):
+                continue
+            if '.' not in value or value.lower() in ('none', 'null', ''):
+                continue
+            try:
+                state = self.get_state(value)
+            except Exception:
+                state = None
+            if state is None:
+                missing.append(f"{key}={value}")
+        if missing:
+            self.log("WARNUNG: Diese konfigurierten Entitäten fehlen in Home Assistant: " + ", ".join(missing), level="WARNING")
+        else:
+            self.log("Alle konfigurierten Entitäten gefunden.", level="INFO")
+
     def start_app_routine(self, kwargs):
         self.log("System stabilisiert. Starte Hauptlogik.", level="INFO")
+        self._check_entities()
         now = self.get_now()
         next_min = now.replace(second=0, microsecond=0) + timedelta(minutes=1)
         self.run_every(self.main_logic, next_min, 60)

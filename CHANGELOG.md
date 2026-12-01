@@ -2,6 +2,11 @@
 
 Alle Versionen seit der Übernahme der Produktivversion 6.5.2.
 
+## 6.9.7
+- Einrichtung vereinfacht: Schnellstart in der README, `apps.yaml` mit 10 Pflichtfeldern oben und optionalen Abschnitten darunter.
+- Helfer-Paket `ha/helfer_smart_price_charge.yaml`, Automationen `ha/automationen_smart_price_charge.yaml` und Boost-Skript `ha/skript_boost.yaml` als Vorlagen.
+- Start-Check: Die App meldet beim Start konfigurierte Entitäten, die in Home Assistant fehlen.
+
 ## 6.9.6
 - Auto-Vergleichspreis: Die App merkt sich den Tibber-Preis, wenn das Auto angesteckt wird. Der Vergleich ist dann der Durchschnitt dieser Anstecker-Preise. Ohne Anstecker-Erkennung bleibt das Fenster 14 bis 15 Uhr als Ersatz.
 - Ersparnis-Sensor und KI-Prompt nennen den neuen Vergleichspreis.

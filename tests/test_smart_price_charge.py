@@ -238,5 +238,16 @@ class EvPlugTests(unittest.TestCase):
         self.assertEqual(app._ev_sessions, [])
 
 
+class EntityCheckTests(unittest.TestCase):
+    def test_fehlende_entitaet_wird_gemeldet(self):
+        now = datetime(2026, 11, 27, 14, 30, tzinfo=TZ)
+        app = make_app(now, extra={"ev_wallbox_status_id": "sensor.gibt_es_nicht"})
+        app._check_entities()
+        meldung = [m for lvl, m in app.logs if "fehlen" in m]
+        self.assertTrue(meldung)
+        self.assertIn("ev_wallbox_status_id=sensor.gibt_es_nicht", meldung[0])
+        self.assertNotIn("sensor.soc", meldung[0])
+
+
 if __name__ == "__main__":
     unittest.main()

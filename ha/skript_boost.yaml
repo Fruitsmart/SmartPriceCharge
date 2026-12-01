@@ -1,0 +1,10 @@
+# ==============================================================================
+# SmartPriceCharge: Boost-Skript für den Dashboard-Button (optional)
+# Einfach als Skript anlegen: Einstellungen → Skripte → Neues Skript → "YAML bearbeiten".
+# Der Button ruft das Skript auf. Die App übernimmt danach die Wallbox und stoppt bei 80 %.
+# ==============================================================================
+alias: "🚀 Sofort laden auf 80 % (Boost)"
+sequence:
+  - action: input_boolean.turn_on
+    target:
+      entity_id: input_boolean.ev_boost_mode

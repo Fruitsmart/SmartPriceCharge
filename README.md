@@ -40,30 +40,28 @@ AppDaemon-App für Home Assistant. Sie steuert einen GoodWe-Hausakku und eine go
 
 ---
 
-## Schnellstart
-
-1. `smart_price_charge.py` in den `apps`-Ordner von AppDaemon kopieren.
-2. `apps.yaml` als Vorlage nehmen. Oben stehen die 10 Pflichtfelder, darunter Empfehlungen und Optionen. Die Platzhalter (`DEIN_...`) durch deine Entitäten ersetzen.
-3. Die Helfer aus `ha/helfer_smart_price_charge.yaml` einbinden (siehe Kommentar in der Datei).
-4. AppDaemon neu starten. Im Log muss `SmartPriceCharge v6.9.7 gestartet` stehen. Danach listet die App fehlende Entitäten als Warnung.
-5. Nur mit E-Auto: Automationen aus `ha/automationen_smart_price_charge.yaml` und das Boost-Skript aus `ha/skript_boost.yaml` anlegen.
-
-Alles Weitere (Statistik, KI, E-Auto-Details) ist optional und in der `apps.yaml` als Kommentar beschrieben.
-
----
-
 ## Installation
 
-1. `smart_price_charge.py` in den `apps`-Ordner von AppDaemon kopieren.
-2. Den Block `smart_price_charge:` aus der `apps.yaml` übernehmen und die Entitäten an deine Installation anpassen.
-3. **Zugangsdaten nicht ins Repo schreiben.** Den Gemini-Schlüssel in der `secrets.yaml` des AppDaemon-Ordners ablegen:
+Voraussetzungen siehe oben. Die Schritte in dieser Reihenfolge durchgehen:
+
+1. **App kopieren:** `smart_price_charge.py` in den `apps`-Ordner von AppDaemon kopieren.
+2. **Konfiguration:** Den Block `smart_price_charge:` aus der `apps.yaml` übernehmen. Oben stehen die 10 Pflichtfelder mit `DEIN_...`-Platzhaltern. Alles darunter (E-Auto, Statistik, KI, Feinabstimmung) ist optional und in der `apps.yaml` als Kommentar erklärt.
+3. **Gemini-Schlüssel (optional, nur für die KI-Auswertung):** Nicht in die `apps.yaml` schreiben. In die `secrets.yaml` des AppDaemon-Ordners:
    ```yaml
    gemini_api_key: "DEIN_SCHLUESSEL"
    ```
    In der `apps.yaml` steht dann `gemini_api_key: !secret gemini_api_key`.
-4. Die Helfer aus `ha/helfer_smart_price_charge.yaml` einbinden. Die Tabelle unten ist die Übersicht dazu.
-5. Die Automationen aus `ha/automationen_smart_price_charge.yaml` anlegen (siehe unten) und das **Vorzeichen des Netzwerts prüfen**.
-6. AppDaemon neu starten. Im Log muss `SmartPriceCharge v6.9.7 gestartet` erscheinen.
+4. **Helfer einbinden:** In der `configuration.yaml` unter `homeassistant:` eintragen:
+   ```yaml
+   homeassistant:
+     packages: !include_dir_named packages
+   ```
+   Dann `ha/helfer_smart_price_charge.yaml` in den Ordner `packages/` kopieren und Home Assistant neu starten. Die Tabelle unten zeigt die wichtigsten Helfer.
+5. **Automationen (nur mit E-Auto):** `ha/automationen_smart_price_charge.yaml` enthält drei Automationen, getrennt durch `---`. Jede einzeln unter Einstellungen → Automationen → Neue Automation → YAML bearbeiten einfügen. Die Platzhalter `DEINE_GOE_CONFIG_ID` und `goe_XXXXXX` durch deine Werte ersetzen.
+6. **Boost-Skript (optional):** `ha/skript_boost.yaml` als Skript anlegen (Einstellungen → Skripte → YAML bearbeiten) und auf dem Dashboard als Button einbinden. Es schaltet `input_boolean.ev_boost_mode` ein. Die App lädt dann sofort bis 80 % und schaltet danach selbst zurück.
+7. **Neustart und Check:** AppDaemon neu starten. Im Log muss `SmartPriceCharge v6.9.7 gestartet` stehen. Fehlende Entitäten meldet die App als `WARNUNG: Diese konfigurierten Entitäten fehlen in Home Assistant: ...`. Dann die Namen in der `apps.yaml` korrigieren.
+8. **Vorzeichen der PV-Sync-Werte prüfen:** Siehe Hinweis zur PV-Sync-Automation weiter unten.
+9. **Update von älteren Versionen:** Falls du den Zähler `input_number.e_auto_pv_kwh_monat` schon vor v6.9.7 hattest, einmal auf 0 setzen, damit alte Werte nicht mitgezählt werden.
 
 ### Helfer (Auswahl)
 

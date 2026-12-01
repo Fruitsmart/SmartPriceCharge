@@ -80,11 +80,11 @@ smart_price_charge:
   # cost_month_id: sensor.tibber_rechnungsbetrag_aktuell
   # discharge_savings_month_id: input_number.tibber_smart_discharge_ersparnis_monat
   # pv_savings_month_id: input_number.tibber_smart_pv_savings_monat
-  # charged_kwh_month_id: input_number.tibber_smart_charge_geladene_kwh_monat
+  charged_kwh_month_id: input_number.tibber_smart_charge_geladene_kwh_monat
   # report_id: input_text.tibber_smart_charge_monatsbericht
 
   # --- OPTIONAL: KI-AUSWERTUNG (Gemini) --------------------------------------
-  # gemini_model: "gemini-2.5-flash"
+  # gemini_model: "gemini-3.5-flash"
   # gemini_api_key: !secret gemini_api_key     # Wert steht in der secrets.yaml
   # ai_trigger_button_id: input_button.start_ki_analyse
   # ai_advice_text_id: input_text.smart_charge_ki_empfehlung

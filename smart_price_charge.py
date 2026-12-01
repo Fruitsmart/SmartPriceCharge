@@ -225,7 +225,7 @@ class SmartPriceCharge(hass.Hass):
         # KI Integration
         # Modellname wird unverändert übernommen. Ist er für den Schlüssel nicht verfügbar (404),
         # wählt die App automatisch das neueste verfügbare Flash-Modell (siehe _gemini_pick_model).
-        self.gemini_model = str(self.args.get('gemini_model', 'gemini-2.5-flash')).strip()
+        self.gemini_model = str(self.args.get('gemini_model', 'gemini-3.5-flash')).strip()
         self._gemini_model_active = None
         self.gemini_api_key = self.args.get('gemini_api_key', None)
         self.ai_trigger_button_id = self.args.get('ai_trigger_button_id', None)
@@ -956,7 +956,6 @@ class SmartPriceCharge(hass.Hass):
         cur_soc = self._get_float_state(self.current_soc_sensor_id, default=50.0)
         cur_pv = self._get_float_state(self.current_pv_power_sensor_id, default=0.0)
         cur_batt_pwr = self._get_float_state(self.battery_power_sensor_id, default=0.0)
-        cur_grid = self._get_float_state(self.grid_power_import_export_sensor_id, default=0.0)
         cur_house = self._get_float_state(self.current_house_consumption_w_id, default=300.0)
         # Der Hausverbrauch enthält die Wallbox. Die Planung soll nur das Haus sehen.
         wb_power_w = self._get_float_state(self.wallbox_power_sensor_id, default=0.0)
@@ -1327,7 +1326,6 @@ class SmartPriceCharge(hass.Hass):
                 self.log(f"Wetterfaktor Fehler: {e}", level="ERROR")
 
         is_daylight = float(self._safe_get_state(self.sun_sensor_id, attribute='elevation', default=0)) > 0
-        approaching_peak = peak_dt and (-30 < (peak_dt - now).total_seconds() / 60 < 90)
 
         # Respektiert strikt deine beiden Dashboard-Schwellenwerte:
         # 1. input_number.aktuelle_pv_ladeschwelle_w (cur_pv_thresh, z.B. 1000 W)

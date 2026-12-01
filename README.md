@@ -143,7 +143,7 @@ Alle Schlüssel sind in der Beispiel-`apps.yaml` kommentiert. Die Standardwerte 
 | `ev_compare_from_h` / `ev_compare_to_h` | `14` / `15` | Ersatz-Fenster für den Vergleichspreis, falls kein Anstecken erkannt wird |
 | `ev_plug_sensor_id` | (aus `apps.yaml`) | Sensor, der das Anstecken des Autos meldet. Grundlage für den Anstecker-Preis |
 | `wallbox_power_sensor_id` | `sensor.goe_XXXXXX_nrg_11` | Wallbox-Leistung, wird aus dem Hausverbrauch herausgerechnet |
-| `gemini_model` | `gemini-2.5-flash` | KI-Modell (fällt bei Bedarf auf das neueste Flash-Modell zurück) |
+| `gemini_model` | `gemini-3.5-flash` | KI-Modell (fällt bei Bedarf auf das neueste Flash-Modell zurück) |
 
 ---
 

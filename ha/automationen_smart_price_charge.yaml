@@ -1,0 +1,71 @@
+# ==============================================================================
+# SmartPriceCharge: Automationen als Vorlage (optional, nur für E-Auto mit go-e)
+# Platzhalter (DEIN_..., goe_XXXXXX) an deine Installation anpassen.
+# In Home Assistant: Einstellungen → Automationen → Neue Automation → "YAML bearbeiten".
+# Jede der drei Automationen ist eine eigene Automation.
+# ==============================================================================
+
+# 1) Wallbox: PV-Überschuss an den go-e übergeben (alle 10 Sekunden)
+# Das Vorzeichen des Netzwerts muss zur go-e-Konvention passen. Prüfen, bevor du dich darauf verlässt.
+alias: "Wallbox: PV-Überschuss synchronisieren (go-e)"
+mode: single
+triggers:
+  - trigger: time_pattern
+    seconds: /10
+actions:
+  - action: goecharger_api2.set_pv_data
+    data:
+      configid: DEINE_GOE_CONFIG_ID
+      pgrid: "{{ states('sensor.active_power_total_inverted') | float(0) }}"
+      ppv: "{{ states('sensor.DEIN_PV_LEISTUNG') | float(0) }}"
+      pakku: "{{ states('sensor.DEIN_AKKU_LEISTUNG') | float(0) }}"
+---
+# 2) E-Auto: PV-Anteil am Monatszähler erfassen (bei jeder Ladeänderung)
+alias: "E-Auto: Nur PV-Anteil erfassen"
+description: PV-Anteil = min(Wallbox-Leistung, PV-Überschuss nach Haus ohne Wallbox). Akku- und Netzstrom zählen nicht als PV.
+triggers:
+  - entity_id: sensor.goe_XXXXXX_eto
+    trigger: state
+conditions:
+  - condition: template
+    value_template: |-
+      {{ trigger.from_state is not none and
+         trigger.to_state is not none and
+         trigger.from_state.state not in ['unavailable', 'unknown', 'None'] and
+         trigger.to_state.state not in ['unavailable', 'unknown', 'None'] and
+         (trigger.to_state.state | float(0)) > (trigger.from_state.state | float(0)) and
+         ((trigger.to_state.state | float(0)) - (trigger.from_state.state | float(0))) < 5 }}
+actions:
+  - variables:
+      geladene_kwh: "{{ (trigger.to_state.state | float(0)) - (trigger.from_state.state | float(0)) }}"
+      wallbox_w: "{{ states('sensor.goe_XXXXXX_nrg_11') | float(0) }}"
+      pv_w: "{{ states('sensor.DEIN_PV_LEISTUNG') | float(0) }}"
+      haus_w: "{{ states('sensor.DEIN_HAUSVERBRAUCH') | float(0) }}"
+      haus_ohne_wb_w: "{{ [haus_w - wallbox_w, 0] | max }}"
+      pv_ueberschuss_w: "{{ [pv_w - haus_ohne_wb_w, 0] | max }}"
+      pv_anteil_w: "{{ [wallbox_w, pv_ueberschuss_w] | min }}"
+      prozent_pv: "{{ (pv_anteil_w / wallbox_w) if wallbox_w > 0 else 0 }}"
+      kwh_pv: "{{ geladene_kwh * prozent_pv }}"
+  - target:
+      entity_id: input_number.e_auto_pv_kwh_monat
+    data:
+      value: "{{ (states('input_number.e_auto_pv_kwh_monat') | float(0) + kwh_pv) | round(3) }}"
+    action: input_number.set_value
+mode: single
+---
+# 3) E-Auto PV-Monatszähler am ersten Tag des Monats auf 0 setzen
+alias: "E-Auto: PV-Monatszähler zurücksetzen"
+description: Setzt den PV-Anteil des E-Autos am ersten Tag des Monats auf 0.
+triggers:
+  - at: "00:00:10"
+    trigger: time
+conditions:
+  - condition: template
+    value_template: "{{ now().day == 1 }}"
+actions:
+  - target:
+      entity_id: input_number.e_auto_pv_kwh_monat
+    data:
+      value: 0
+    action: input_number.set_value
+mode: single

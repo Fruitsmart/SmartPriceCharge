@@ -1,0 +1,137 @@
+# ==============================================================================
+# SmartPriceCharge: alle Helfer auf einmal
+# Einbinden: in configuration.yaml unter "homeassistant:" den Eintrag
+#   packages: !include_dir_named packages
+# und diese Datei nach config/packages/smart_price_charge.yaml kopieren.
+# Alternativ den Inhalt direkt unter die Helfer in configuration.yaml einfügen.
+# Die Grenzen (min/max/step) sind Vorschläge und lassen sich anpassen.
+# ==============================================================================
+
+input_boolean:
+  tibber_smart_charge_app_aktiv:
+    name: Tibber Smart Charge aktiv
+    icon: mdi:battery-charging
+  tibber_guenstige_ladestunde:
+    name: Akku lädt (Netz-Slot)
+  ev_laden_aktiv:
+    name: E-Auto Planung aktiv
+    icon: mdi:car-electric
+  ev_boost_mode:
+    name: E-Auto Boost (sofort laden)
+    icon: mdi:rocket-launch
+
+input_button:
+  start_ki_analyse:
+    name: KI-Analyse starten
+    icon: mdi:brain
+
+input_number:
+  batteriekapazitaet_kwh:
+    name: Batteriekapazität
+    min: 1
+    max: 50
+    step: 0.1
+    unit_of_measurement: kWh
+  ladeleistung_kw:
+    name: Ladeleistung Akku
+    min: 0.5
+    max: 15
+    step: 0.1
+    unit_of_measurement: kW
+  ladeziel_soc_prozent:
+    name: Ladeziel Akku
+    min: 10
+    max: 100
+    step: 1
+    unit_of_measurement: "%"
+  anzahl_guenstigste_ladestunden:
+    name: Anzahl günstigste Viertelstunden
+    min: 0
+    max: 48
+    step: 1
+  tibber_entladeschwelle_eur_per_kwh:
+    name: Entladeschwelle
+    min: 0
+    max: 1
+    step: 0.01
+    unit_of_measurement: €/kWh
+  pv_prognose_ladeschwelle_kw:
+    name: PV-Prognose Schwelle
+    min: 0
+    max: 10
+    step: 0.1
+    unit_of_measurement: kW
+  aktuelle_pv_ladeschwelle_w:
+    name: PV-Schwelle aktuell
+    min: 0
+    max: 10000
+    step: 10
+    unit_of_measurement: W
+  ev_target_soc:
+    name: E-Auto Tagesziel
+    min: 0
+    max: 100
+    step: 1
+    unit_of_measurement: "%"
+  ev_montag_sicherheits_soc:
+    name: E-Auto Pendler-Ziel Montag
+    min: 0
+    max: 100
+    step: 1
+    unit_of_measurement: "%"
+  ev_immediate_charge_price:
+    name: E-Auto sofort laden unter
+    min: 0
+    max: 1
+    step: 0.01
+    unit_of_measurement: €/kWh
+  tibber_smart_discharge_ersparnis_monat:
+    name: Ersparnis Entladen (Monat)
+    min: 0
+    max: 100000
+    step: 0.01
+    unit_of_measurement: €
+  tibber_smart_pv_savings_monat:
+    name: Ersparnis PV-Direkt (Monat)
+    min: 0
+    max: 100000
+    step: 0.01
+    unit_of_measurement: €
+  tibber_smart_charge_geladene_kwh_monat:
+    name: Geladene kWh Akku (Monat)
+    min: 0
+    max: 100000
+    step: 0.001
+    unit_of_measurement: kWh
+  e_auto_pv_kwh_monat:
+    name: E-Auto PV-Anteil (Monat)
+    min: 0
+    max: 100000
+    step: 0.001
+    unit_of_measurement: kWh
+
+input_text:
+  tibber_smart_charge_status:
+    name: Status Akku
+    max: 255
+  tibber_next_charge_time:
+    name: Nächste Ladung
+    max: 255
+  gunstigsten_ladestunden:
+    name: Günstigste Ladestunden
+    max: 255
+  ev_ladeplan:
+    name: E-Auto Ladeplan
+    max: 255
+  tibber_smart_charge_monatsbericht:
+    name: Monatsbericht
+    max: 255
+  smart_charge_ki_empfehlung:
+    name: KI-Empfehlung
+    max: 255
+
+input_datetime:
+  ev_montag_abfahrtszeit:
+    name: E-Auto Abfahrt Montag
+    has_date: false
+    has_time: true

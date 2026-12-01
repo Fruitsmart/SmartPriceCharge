@@ -1,4 +1,4 @@
-# SmartPriceCharge (v6.9.6)
+# SmartPriceCharge (v6.9.7)
 
 AppDaemon-App für Home Assistant. Sie steuert einen GoodWe-Hausakku und eine go-e-Wallbox nach **Tibber-Viertelstundenpreisen** und **PV-Prognose** (Solcast). Ziel: Netzstrom nur dann kaufen, wenn es sich lohnt, und das E-Auto so laden, dass es morgens bereit ist.
 
@@ -40,6 +40,18 @@ AppDaemon-App für Home Assistant. Sie steuert einen GoodWe-Hausakku und eine go
 
 ---
 
+## Schnellstart
+
+1. `smart_price_charge.py` in den `apps`-Ordner von AppDaemon kopieren.
+2. `apps.yaml` als Vorlage nehmen. Oben stehen die 10 Pflichtfelder, darunter Empfehlungen und Optionen. Die Platzhalter (`DEIN_...`) durch deine Entitäten ersetzen.
+3. Die Helfer aus `ha/helfer_smart_price_charge.yaml` einbinden (siehe Kommentar in der Datei).
+4. AppDaemon neu starten. Im Log muss `SmartPriceCharge v6.9.7 gestartet` stehen. Danach listet die App fehlende Entitäten als Warnung.
+5. Nur mit E-Auto: Automationen aus `ha/automationen_smart_price_charge.yaml` und das Boost-Skript aus `ha/skript_boost.yaml` anlegen.
+
+Alles Weitere (Statistik, KI, E-Auto-Details) ist optional und in der `apps.yaml` als Kommentar beschrieben.
+
+---
+
 ## Installation
 
 1. `smart_price_charge.py` in den `apps`-Ordner von AppDaemon kopieren.
@@ -49,9 +61,9 @@ AppDaemon-App für Home Assistant. Sie steuert einen GoodWe-Hausakku und eine go
    gemini_api_key: "DEIN_SCHLUESSEL"
    ```
    In der `apps.yaml` steht dann `gemini_api_key: !secret gemini_api_key`.
-4. Die Helfer aus der Tabelle unten anlegen.
-5. Die PV-Sync-Automation für die go-e-Wallbox anlegen (siehe unten) und das **Vorzeichen des Netzwerts prüfen**.
-6. AppDaemon neu starten. Im Log muss `SmartPriceCharge v6.9.6 gestartet` erscheinen.
+4. Die Helfer aus `ha/helfer_smart_price_charge.yaml` einbinden. Die Tabelle unten ist die Übersicht dazu.
+5. Die Automationen aus `ha/automationen_smart_price_charge.yaml` anlegen (siehe unten) und das **Vorzeichen des Netzwerts prüfen**.
+6. AppDaemon neu starten. Im Log muss `SmartPriceCharge v6.9.7 gestartet` erscheinen.
 
 ### Helfer (Auswahl)
 

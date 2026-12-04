@@ -7,7 +7,6 @@ Alle Versionen seit der Übernahme der Produktivversion 6.5.2.
 - Helfer-Paket `ha/helfer_smart_price_charge.yaml`, Automationen `ha/automationen_smart_price_charge.yaml` und Boost-Skript `ha/skript_boost.yaml` als Vorlagen.
 - Start-Check: Die App meldet beim Start konfigurierte Entitäten, die in Home Assistant fehlen.
 - Review-Korrekturen: `charged_kwh_month_id` ist in der `apps.yaml` aktiv (der Helfer für den geladenen kWh-Zähler wurde sonst nie befüllt). Standard-Modell ist `gemini-3.5-flash` (`gemini-2.5-flash` lieferte 404). Ungenutzte Variablen entfernt.
-- HACS-Unterstützung: Die App liegt jetzt in `apps/`, `hacs.json` ergänzt. Installation als Repository vom Typ AppDaemon möglich.
 
 ## 6.9.6
 - Auto-Vergleichspreis: Die App merkt sich den Tibber-Preis, wenn das Auto angesteckt wird. Der Vergleich ist dann der Durchschnitt dieser Anstecker-Preise. Ohne Anstecker-Erkennung bleibt das Fenster 14 bis 15 Uhr als Ersatz.

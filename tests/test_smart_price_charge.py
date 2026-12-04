@@ -85,7 +85,7 @@ def install_fake_appdaemon():
 
 def load_app_module():
     install_fake_appdaemon()
-    spec = importlib.util.spec_from_file_location("smart_price_charge", os.path.join(ROOT, "apps", "smart_price_charge.py"))
+    spec = importlib.util.spec_from_file_location("smart_price_charge", os.path.join(ROOT, "smart_price_charge.py"))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

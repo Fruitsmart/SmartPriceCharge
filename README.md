@@ -44,7 +44,15 @@ AppDaemon-App für Home Assistant. Sie steuert einen GoodWe-Hausakku und eine go
 
 Voraussetzungen siehe oben. Die Schritte in dieser Reihenfolge durchgehen:
 
-1. **App kopieren:** `smart_price_charge.py` in den `apps`-Ordner von AppDaemon kopieren.
+Die App lässt sich auch über HACS installieren. Dann brauchst du Schritt 1 nicht.
+
+1. HACS öffnen, Drei-Punkte-Menü → Benutzerdefinierte Repositories.
+2. URL `https://github.com/Fruitsmart/SmartPriceCharge` eintragen, Typ **AppDaemon** wählen.
+3. SmartPriceCharge installieren. HACS legt `smart_price_charge.py` im `apps`-Ordner von AppDaemon ab.
+
+Updates laufen danach über HACS. Konfiguration, Helfer und Automationen richtest du wie unten beschrieben ein.
+
+1. **App kopieren (manuell):** `apps/smart_price_charge.py` in den `apps`-Ordner von AppDaemon kopieren.
 2. **Konfiguration:** Den Block `smart_price_charge:` aus der `apps.yaml` übernehmen. Oben stehen die 10 Pflichtfelder mit `DEIN_...`-Platzhaltern. Alles darunter (E-Auto, Statistik, KI, Feinabstimmung) ist optional und in der `apps.yaml` als Kommentar erklärt.
 3. **Gemini-Schlüssel (optional, nur für die KI-Auswertung):** Nicht in die `apps.yaml` schreiben. In die `secrets.yaml` des AppDaemon-Ordners:
    ```yaml

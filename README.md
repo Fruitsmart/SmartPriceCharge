@@ -124,7 +124,15 @@ Die Wallbox sollte die Phasenumschaltung auf **Automatisch** stehen haben. Bei d
 
 ## Backup und Umzug
 
-Die App sichert ihre Daten (PV-Kalibrierung und Auto-Statistik) täglich um 04:00 Uhr und beim Beenden in `smart_price_charge_backup.json`, im Ordner der App. Für einen Umzug kopierst du diese Datei zum neuen System. Beim Start stellt die App fehlende Dateien aus der Sicherung wieder her. Vorhandene Dateien werden nicht überschrieben.
+Die App sichert ihre Daten (PV-Kalibrierung und Auto-Statistik) täglich um 04:00 Uhr und beim Beenden in `smart_price_charge_backup.json`, im Ordner der App. Beim Start stellt die App fehlende Dateien aus der Sicherung wieder her. Vorhandene Dateien werden nicht überschrieben.
+
+Umzug von AppDaemon auf das Add-on: Anleitung in `smartpricecharge/DOCS.md`. Kurzfassung: AppDaemon neu starten (dabei entsteht die aktuelle Sicherung), die Datei nach `/share` kopieren, AppDaemon-App deaktivieren, Add-on starten.
+
+## Als Add-on (Alternative zu AppDaemon)
+
+Im Ordner `smartpricecharge/` liegt dieselbe App als Home-Assistant-Add-on. Der Shim in `runner.py` stellt die AppDaemon-Schnittstelle bereit, die App selbst bleibt unverändert. Die Einstellungen stehen als Formular im Add-on, den bisherigen Block `smart_price_charge:` fügst du im Feld `erweitert_yaml` ein. Das Add-on ist noch nicht auf einer echten Home-Assistant-Instanz getestet.
+
+Die Kopie `smartpricecharge/smart_price_charge.py` muss nach jeder Änderung an der App neu kopiert werden. Der Test `test_app_kopie_ist_identisch` schlägt sonst fehl.
 
 ---
 

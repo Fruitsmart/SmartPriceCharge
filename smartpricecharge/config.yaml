@@ -1,0 +1,67 @@
+name: SmartPriceCharge
+version: "6.9.7"
+slug: smartpricecharge
+description: Akku und E-Auto-Wallbox nach Tibber-Strompreisen und Solcast-Prognose steuern
+arch:
+  - amd64
+  - aarch64
+init: false
+startup: application
+boot: auto
+homeassistant_api: true
+map:
+  - share:ro
+options:
+  preis_sensor: ""
+  akku_soc_sensor: ""
+  wechselrichter_modus: ""
+  akku_entladetiefe: ""
+  akku_kapazitaet_helfer: ""
+  akku_ladeleistung_helfer: ""
+  ladeziel_helfer: ""
+  entladeschwelle_helfer: ""
+  pv_prognose_schwelle_helfer: ""
+  pv_schwelle_helfer: ""
+  pv_leistung_sensor: ""
+  akku_leistung_sensor: ""
+  haus_verbrauch_sensor: ""
+  pv_prognose_naechste_stunde: ""
+  pv_prognose_aktuelle_stunde: ""
+  pv_prognose_rest_heute: ""
+  pv_prognose_morgen: ""
+  wallbox_leistung: ""
+  auto_soc_sensor: ""
+  goe_schalter: ""
+  goe_modus: ""
+  goe_status: ""
+  goe_stecker: ""
+  gemini_model: ""
+  gemini_api_key: ""
+  erweitert_yaml: ""
+schema:
+  preis_sensor: str
+  akku_soc_sensor: str
+  wechselrichter_modus: str
+  akku_entladetiefe: str
+  akku_kapazitaet_helfer: str
+  akku_ladeleistung_helfer: str
+  ladeziel_helfer: str
+  entladeschwelle_helfer: str
+  pv_prognose_schwelle_helfer: str
+  pv_schwelle_helfer: str
+  pv_leistung_sensor: str?
+  akku_leistung_sensor: str?
+  haus_verbrauch_sensor: str?
+  pv_prognose_naechste_stunde: str?
+  pv_prognose_aktuelle_stunde: str?
+  pv_prognose_rest_heute: str?
+  pv_prognose_morgen: str?
+  wallbox_leistung: str?
+  auto_soc_sensor: str?
+  goe_schalter: str?
+  goe_modus: str?
+  goe_status: str?
+  goe_stecker: str?
+  gemini_model: str?
+  gemini_api_key: password?
+  erweitert_yaml: str?

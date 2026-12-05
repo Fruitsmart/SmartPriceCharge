@@ -8,6 +8,7 @@ Alle Versionen seit der Übernahme der Produktivversion 6.5.2.
 - Start-Check: Die App meldet beim Start konfigurierte Entitäten, die in Home Assistant fehlen.
 - Review-Korrekturen: `charged_kwh_month_id` ist in der `apps.yaml` aktiv (der Helfer für den geladenen kWh-Zähler wurde sonst nie befüllt). Standard-Modell ist `gemini-3.5-flash` (`gemini-2.5-flash` lieferte 404). Ungenutzte Variablen entfernt.
 - Backup: Die App schreibt täglich um 04:00 und beim Beenden `smart_price_charge_backup.json` mit Pv-Kalibrierung und Auto-Statistik. Fehlen Dateien beim Start, werden sie aus dieser Sicherung wiederhergestellt. Vorhandene Dateien werden nie überschrieben. Neue Optionen: `backup_file`, `pv_calibration_file`.
+- Add-on: Dieselbe App als Home-Assistant-Add-on im Ordner `smartpricecharge/`. Formular für die Pflichtentitäten, Feld `erweitert_yaml` für den bisherigen Block `smart_price_charge:`. Umzug mit Sicherungsdatei aus `/share`, Anleitung in `smartpricecharge/DOCS.md`.
 
 ## 6.9.6
 - Auto-Vergleichspreis: Die App merkt sich den Tibber-Preis, wenn das Auto angesteckt wird. Der Vergleich ist dann der Durchschnitt dieser Anstecker-Preise. Ohne Anstecker-Erkennung bleibt das Fenster 14 bis 15 Uhr als Ersatz.

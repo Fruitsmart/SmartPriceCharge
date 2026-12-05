@@ -2,3 +2,4 @@ __pycache__/
 *.pyc
 pv_calibration.json
 ev_stats.json
+smart_price_charge_backup.json

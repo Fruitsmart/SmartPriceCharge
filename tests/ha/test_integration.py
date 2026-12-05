@@ -140,6 +140,28 @@ async def test_startwert_kommt_aus_altem_helfer(hass):
 
 
 @pytest.mark.asyncio
+async def test_startwert_nachtraeglich_per_yaml_und_nur_einmal(hass):
+    # Ausgangslage wie in der Praxis: Einrichtung ohne YAML, der Zähler startet bei 0
+    entry = _eintrag()
+    await _starte(hass, entry)
+    gesamt = _eid(hass, entry, "sensor", "savings_total_id")
+    hass.states.async_set("input_number.alt_gesamt", "123.4")
+    # YAML danach hinzufügen: die Übernahme muss trotz gespeichertem 0-Wert greifen
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options,
+                        "erweitert_yaml": "startwerte:\n  savings_total_id: input_number.alt_gesamt\n"})
+    await hass.async_block_till_done()
+    assert float(hass.states.get(gesamt).state) == 123.4
+    # Ein späterer Neustart darf den alten Helfer nicht mehr übernehmen
+    hass.states.async_set("input_number.alt_gesamt", "999.0")
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert float(hass.states.get(gesamt).state) == 123.4
+    await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+@pytest.mark.asyncio
 async def test_ki_knopf_ruft_app_auf(hass):
     entry = _eintrag()
     rt = await _starte(hass, entry)

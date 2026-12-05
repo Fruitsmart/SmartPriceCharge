@@ -9,6 +9,7 @@ from unittest.mock import patch
 import pytest
 from homeassistant import config_entries
 from homeassistant.setup import async_setup_component
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -238,6 +239,63 @@ async def test_dialog_gewinnt_ueber_zusatz_yaml(hass):
                             options={"efficiency_factor": 0.77}, unique_id=DOMAIN)
     rt = await _starte(hass, entry)
     assert rt.app.args["efficiency_factor"] == 0.77
+    await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+def _geraet(hass, quelle, ident, name):
+    return dr.async_get(hass).async_get_or_create(
+        config_entry_id=quelle.entry_id, identifiers={("goodwe", ident)}, name=name)
+
+
+@pytest.mark.asyncio
+async def test_geraete_vorschlaege_finden_akku_und_ev_sensoren(hass):
+    from custom_components.smart_price_charge.geraete import vorschlaege
+    quelle = MockConfigEntry(domain="goodwe")
+    quelle.add_to_hass(hass)
+    reg = er.async_get(hass)
+    akku = _geraet(hass, quelle, "akku", "GoodWe")
+    reg.async_get_or_create("sensor", "goodwe", "soc", suggested_object_id="battery_state_of_charge", device_id=akku.id)
+    hass.states.async_set("sensor.battery_state_of_charge", "55", {"device_class": "battery", "unit_of_measurement": "%"})
+    reg.async_get_or_create("select", "goodwe", "ems", suggested_object_id="goodwe_ems_mode", device_id=akku.id)
+    hass.states.async_set("select.goodwe_ems_mode", "auto", {"options": ["auto"]})
+    reg.async_get_or_create("number", "goodwe", "dod", suggested_object_id="depth_of_discharge_on_grid", device_id=akku.id)
+    hass.states.async_set("number.depth_of_discharge_on_grid", "90")
+    ergebnis = vorschlaege(hass, {"akku": akku.id})
+    assert ergebnis["current_soc_sensor_id"] == "sensor.battery_state_of_charge"
+    assert ergebnis["inverter_mode_entity_id"] == "select.goodwe_ems_mode"
+    assert ergebnis["min_soc_discharge_id"] == "number.depth_of_discharge_on_grid"
+
+    ev = _geraet(hass, quelle, "ev", "ID.4")
+    reg.async_get_or_create("sensor", "goodwe", "ev_soc", suggested_object_id="id_4_ladezustand", device_id=ev.id)
+    hass.states.async_set("sensor.id_4_ladezustand", "38", {"device_class": "battery", "unit_of_measurement": "%"})
+    reg.async_get_or_create("sensor", "goodwe", "ev_range", suggested_object_id="id_4_reichweite", device_id=ev.id)
+    hass.states.async_set("sensor.id_4_reichweite", "310", {"unit_of_measurement": "km"})
+    ergebnis = vorschlaege(hass, {"ev": ev.id})
+    assert ergebnis["ev_soc_sensor_id"] == "sensor.id_4_ladezustand"
+    assert ergebnis["ev_reichweite_sensor_id"] == "sensor.id_4_reichweite"
+
+
+@pytest.mark.asyncio
+async def test_dialog_schlaegt_sensoren_vor_und_speichert_nach_bestaetigung(hass):
+    entry = _eintrag()
+    await _starte(hass, entry)
+    quelle = MockConfigEntry(domain="goodwe")
+    quelle.add_to_hass(hass)
+    akku = _geraet(hass, quelle, "akku2", "GoodWe 2")
+    er.async_get(hass).async_get_or_create("sensor", "goodwe", "soc2",
+                                           suggested_object_id="akku_soc_test", device_id=akku.id)
+    hass.states.async_set("sensor.akku_soc_test", "55", {"device_class": "battery", "unit_of_measurement": "%"})
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], user_input={"akku_geraet": akku.id})
+    assert result["type"] == "form"
+    assert result["step_id"] == "bestaetigen"
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input={"current_soc_sensor_id": "sensor.akku_soc_test"})
+    assert result["type"] == "create_entry"
+    assert entry.options["current_soc_sensor_id"] == "sensor.akku_soc_test"
+    assert "akku_geraet" not in entry.options
+    await hass.async_block_till_done()
     await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
 

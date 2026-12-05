@@ -124,7 +124,11 @@
           "inverter_op_mode_backup": "Betriebsart Backup",
           "startup_delay_seconds": "Wartezeit nach Neustart (s)",
           "debug_mode": "Debug-Modus",
-          "log_debug_level": "Ausführliches Protokoll"
+          "log_debug_level": "Ausführliches Protokoll",
+          "akku_geraet": "Hausakku (Gerät)",
+          "ev_geraet": "E-Auto (Gerät)",
+          "wallbox_geraet": "Wallbox (Gerät)",
+          "ev_reichweite_sensor_id": "E-Auto-Reichweite (noch nicht von der App genutzt)"
         },
         "sections": {
           "speicher": {
@@ -145,6 +149,25 @@
           "erweitert": {
             "name": "Erweitert"
           }
+        }
+      },
+      "bestaetigen": {
+        "title": "Gefundene Sensoren prüfen",
+        "description": "Diese Zuordnung ist ein Vorschlag, der aus den Geräten gelesen wurde. Bitte prüfen. Leere Felder werden nicht verwendet.",
+        "data": {
+          "current_soc_sensor_id": "Akku-Ladestand",
+          "battery_power_sensor_id": "Akku-Leistung",
+          "inverter_mode_entity_id": "GoodWe EMS-Modus",
+          "inverter_operation_mode_entity_id": "Betriebsart des Wechselrichters",
+          "min_soc_discharge_id": "Entladetiefe",
+          "inverter_max_soc_entity_id": "Eco-Modus Ziel-Ladestand",
+          "ev_soc_sensor_id": "E-Auto-Ladestand",
+          "ev_reichweite_sensor_id": "E-Auto-Reichweite (noch nicht von der App genutzt)",
+          "wallbox_power_sensor_id": "Wallbox-Leistung",
+          "ev_wallbox_switch_id": "Wallbox-Modus (frc)",
+          "ev_logic_mode_id": "Wallbox-Logikmodus (lmo)",
+          "ev_wallbox_status_id": "Wallbox-Status",
+          "ev_plug_sensor_id": "Auto angesteckt"
         }
       }
     },

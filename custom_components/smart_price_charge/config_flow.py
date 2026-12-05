@@ -23,7 +23,12 @@ from .const import (
     GEHEIM,
 )
 from .app_felder import abschnitts_schema, flach
+from .geraete import REGELN, vorschlaege
 from .zusatz import lese_zusatz
+
+# Geräte-Auswahl im Optionen-Dialog: Feld -> Rolle für die Sensorsuche
+GERAETE_FELDER = ("akku_geraet", "ev_geraet", "wallbox_geraet")
+ROLLE_VON_FELD = {"akku_geraet": "akku", "ev_geraet": "ev", "wallbox_geraet": "wallbox"}
 
 
 def _entitaeten_schema(felder, daten: dict[str, Any], pflicht: bool) -> vol.Schema:
@@ -110,13 +115,36 @@ class SmartPriceChargeOptionsFlow(config_entries.OptionsFlow):
             if not _yaml_gueltig(user_input.get(CONF_ERWEITERT), geheim):
                 errors[CONF_ERWEITERT] = "ungueltiges_yaml"
             else:
+                entwurf = {k: v for k, v in flach(user_input).items() if k not in GERAETE_FELDER}
+                gewaehlt = {ROLLE_VON_FELD[f]: user_input[f] for f in GERAETE_FELDER if user_input.get(f)}
+                if gewaehlt:
+                    # Geräte gewählt: zuerst die gefundenen Sensoren zur Bestätigung zeigen
+                    self._entwurf = entwurf
+                    self._rollen = list(gewaehlt)
+                    self._vorschlag = vorschlaege(self.hass, gewaehlt)
+                    return await self.async_step_bestaetigen()
                 # Zusammenführen: ein fehlender Abschnitt löscht keine gespeicherten Werte
-                neu = {**self.config_entry.options, **flach(user_input)}
-                return self.async_create_entry(title="", data=neu)
+                return self.async_create_entry(title="", data={**self.config_entry.options, **entwurf})
         schema = vol.Schema({
             **_entitaeten_schema(ALLE_ENTITAETEN, aktuell, pflicht=False).schema,
             **_ki_schema(aktuell).schema,
             **abschnitts_schema(aktuell).schema,
             **_erweitert_schema(aktuell).schema,
+            **{vol.Optional(f): selector.DeviceSelector(selector.DeviceSelectorConfig())
+               for f in GERAETE_FELDER},
         })
         return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
+
+    async def async_step_bestaetigen(self, user_input=None):
+        if user_input is not None:
+            # Ein geleertes Feld löscht auch den Vorschlag dafür
+            felder = [k for rolle in self._rollen for k in REGELN[rolle]]
+            gefunden = {k: user_input.get(k) or None for k in felder}
+            return self.async_create_entry(title="", data={**self.config_entry.options, **self._entwurf, **gefunden})
+        felder: dict = {}
+        for rolle in self._rollen:
+            for key, regel in REGELN[rolle].items():
+                vorschlag = self._vorschlag.get(key) or self._entwurf.get(key)
+                felder[vol.Optional(key, description={"suggested_value": vorschlag})] = selector.EntitySelector(
+                    selector.EntitySelectorConfig(domain=regel["domain"]))
+        return self.async_show_form(step_id="bestaetigen", data_schema=vol.Schema(felder))

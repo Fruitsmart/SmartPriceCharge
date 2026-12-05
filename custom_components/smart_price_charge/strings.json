@@ -1,0 +1,90 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "SmartPriceCharge: Pflicht-Sensoren",
+        "description": "Wähle die Entitäten deiner Anlage. Die Integration legt die Einstellungen und Zähler selbst an.",
+        "data": {
+          "price_sensor_id": "Strompreis (Tibber, mit Attributen today und tomorrow)",
+          "current_soc_sensor_id": "Akku-Ladestand in %",
+          "inverter_mode_entity_id": "GoodWe EMS-Modus (Auswahl)",
+          "min_soc_discharge_id": "Entladetiefe (Zahl)"
+        }
+      },
+      "pv": {
+        "title": "PV und Prognose (optional)",
+        "data": {
+          "current_pv_power_sensor_id": "PV-Leistung",
+          "battery_power_sensor_id": "Akku-Leistung",
+          "current_house_consumption_w_id": "Hausverbrauch",
+          "pv_forecast_sensor_id": "PV-Prognose nächste Stunde",
+          "pv_forecast_current_hour_sensor_id": "PV-Prognose aktuelle Stunde",
+          "pv_forecast_today_remaining_sensor_id": "PV-Prognose Rest heute",
+          "pv_forecast_tomorrow_sensor_id": "PV-Prognose morgen",
+          "sun_sensor_id": "Sonne",
+          "weather_sensor_id": "Wetter",
+          "cloud_coverage_sensor_id": "Bewölkungsgrad"
+        }
+      },
+      "ev": {
+        "title": "E-Auto und Wallbox (optional)",
+        "data": {
+          "wallbox_power_sensor_id": "Wallbox-Leistung",
+          "ev_soc_sensor_id": "E-Auto-Ladestand",
+          "ev_wallbox_switch_id": "Wallbox-Modus (frc)",
+          "ev_logic_mode_id": "Wallbox-Logikmodus (lmo)",
+          "ev_wallbox_status_id": "Wallbox-Status",
+          "ev_plug_sensor_id": "Auto angesteckt"
+        }
+      },
+      "ki": {
+        "title": "KI-Analyse (optional)",
+        "data": {
+          "gemini_api_key": "Gemini-API-Schlüssel",
+          "gemini_model": "Gemini-Modell"
+        }
+      }
+    },
+    "error": {
+      "ungueltiges_yaml": "Der Zusatzblock ist kein gültiges YAML."
+    },
+    "abort": {
+      "already_configured": "SmartPriceCharge ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "SmartPriceCharge: Einstellungen ändern",
+        "data": {
+          "price_sensor_id": "Strompreis",
+          "current_soc_sensor_id": "Akku-Ladestand",
+          "inverter_mode_entity_id": "GoodWe EMS-Modus",
+          "min_soc_discharge_id": "Entladetiefe",
+          "current_pv_power_sensor_id": "PV-Leistung",
+          "battery_power_sensor_id": "Akku-Leistung",
+          "current_house_consumption_w_id": "Hausverbrauch",
+          "pv_forecast_sensor_id": "PV-Prognose nächste Stunde",
+          "pv_forecast_current_hour_sensor_id": "PV-Prognose aktuelle Stunde",
+          "pv_forecast_today_remaining_sensor_id": "PV-Prognose Rest heute",
+          "pv_forecast_tomorrow_sensor_id": "PV-Prognose morgen",
+          "sun_sensor_id": "Sonne",
+          "weather_sensor_id": "Wetter",
+          "cloud_coverage_sensor_id": "Bewölkungsgrad",
+          "wallbox_power_sensor_id": "Wallbox-Leistung",
+          "ev_soc_sensor_id": "E-Auto-Ladestand",
+          "ev_wallbox_switch_id": "Wallbox-Modus (frc)",
+          "ev_logic_mode_id": "Wallbox-Logikmodus (lmo)",
+          "ev_wallbox_status_id": "Wallbox-Status",
+          "ev_plug_sensor_id": "Auto angesteckt",
+          "gemini_api_key": "Gemini-API-Schlüssel",
+          "gemini_model": "Gemini-Modell",
+          "erweitert_yaml": "Erweitert (YAML, nur für Admins)"
+        }
+      }
+    },
+    "error": {
+      "ungueltiges_yaml": "Der Zusatzblock ist kein gültiges YAML."
+    }
+  }
+}

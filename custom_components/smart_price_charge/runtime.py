@@ -37,6 +37,7 @@ from .const import (
     GEHEIM,
     KI_SCHALTFLAECHE,
 )
+from .app_felder import FELDER
 from .zusatz import lese_startwerte, lese_zusatz
 
 _LOGGER = logging.getLogger(__name__)
@@ -312,6 +313,11 @@ class Runtime:
         startwerte = lese_startwerte(daten.get(CONF_ERWEITERT), geheim)
         zusatz.pop("startwerte", None)
         args: dict = {"language": "DE", **zusatz}
+        # Einstellungen aus dem Dialog gewinnen über die Zusatz-YAML
+        for schluessel in FELDER:
+            wert = daten.get(schluessel)
+            if wert not in (None, ""):
+                args[schluessel] = wert
         for feld, _domain in ALLE_ENTITAETEN:
             wert = daten.get(feld)
             if wert not in (None, ""):

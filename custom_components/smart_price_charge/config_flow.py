@@ -22,6 +22,7 @@ from .const import (
     FELDER_PV,
     GEHEIM,
 )
+from .app_felder import abschnitts_schema, flach
 from .zusatz import lese_zusatz
 
 
@@ -105,14 +106,17 @@ class SmartPriceChargeOptionsFlow(config_entries.OptionsFlow):
         errors: dict[str, str] = {}
         aktuell = {**self.config_entry.data, **self.config_entry.options}
         if user_input is not None:
-            geheim = {k: v for k, v in {**aktuell, **user_input}.items() if v not in (None, "")}
+            geheim = {k: v for k, v in {**aktuell, **flach(user_input)}.items() if v not in (None, "")}
             if not _yaml_gueltig(user_input.get(CONF_ERWEITERT), geheim):
                 errors[CONF_ERWEITERT] = "ungueltiges_yaml"
             else:
-                return self.async_create_entry(title="", data=user_input)
+                # Zusammenführen: ein fehlender Abschnitt löscht keine gespeicherten Werte
+                neu = {**self.config_entry.options, **flach(user_input)}
+                return self.async_create_entry(title="", data=neu)
         schema = vol.Schema({
             **_entitaeten_schema(ALLE_ENTITAETEN, aktuell, pflicht=False).schema,
             **_ki_schema(aktuell).schema,
+            **abschnitts_schema(aktuell).schema,
             **_erweitert_schema(aktuell).schema,
         })
         return self.async_show_form(step_id="init", data_schema=schema, errors=errors)

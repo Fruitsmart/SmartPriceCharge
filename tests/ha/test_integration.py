@@ -212,6 +212,36 @@ async def test_optionen_lehnen_kaputtes_yaml_ab(hass):
     assert ergebnis["errors"]["erweitert_yaml"] == "ungueltiges_yaml"
 
 
+@pytest.mark.asyncio
+async def test_app_einstellungen_im_dialog_speichern(hass):
+    entry = _eintrag()
+    await _starte(hass, entry)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] == "form"
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        user_input={"speicher": {"efficiency_factor": 0.77}, "preise": {"min_price_spread_eur": 0.12}},
+    )
+    assert result["type"] == "create_entry"
+    assert entry.options["efficiency_factor"] == 0.77
+    assert entry.options["min_price_spread_eur"] == 0.12
+    await hass.async_block_till_done()
+    assert hass.data[DOMAIN][entry.entry_id]["runtime"].app.args["efficiency_factor"] == 0.77
+    await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+@pytest.mark.asyncio
+async def test_dialog_gewinnt_ueber_zusatz_yaml(hass):
+    entry = MockConfigEntry(domain=DOMAIN, title="SmartPriceCharge",
+                            data={**PFLICHT, "erweitert_yaml": "efficiency_factor: 0.5\n"},
+                            options={"efficiency_factor": 0.77}, unique_id=DOMAIN)
+    rt = await _starte(hass, entry)
+    assert rt.app.args["efficiency_factor"] == 0.77
+    await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
 def test_app_kopie_der_integration_ist_identisch():
     """Die App liegt einmal im Repo-Root und einmal in der Integration. Beide müssen gleich sein."""
     from pathlib import Path

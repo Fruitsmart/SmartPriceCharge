@@ -79,7 +79,72 @@
           "ev_plug_sensor_id": "Auto angesteckt",
           "gemini_api_key": "Gemini-API-Schlüssel",
           "gemini_model": "Gemini-Modell",
-          "erweitert_yaml": "Erweitert (YAML, nur für Admins)"
+          "erweitert_yaml": "Erweitert (YAML, nur für Admins)",
+          "efficiency_factor": "Wirkungsgrad Akku",
+          "soc_threshold_medium": "Mittlerer Akku-Ladestand ab (%)",
+          "spread_medium_soc_eur": "Mindest-Preisspanne bei mittlerem Akku (€/kWh)",
+          "soc_threshold_high": "Hoher Akku-Ladestand ab (%)",
+          "spread_high_soc_eur": "Mindest-Preisspanne bei hohem Akku (€/kWh)",
+          "sleep_over_soc": "Schlafmodus: Mindest-Ladestand (%)",
+          "home_battery_priority_soc": "Heimspeicher-Zielschwelle (%)",
+          "home_battery_priority_hysteresis": "Hysterese Heimspeicher (%)",
+          "boost_battery_reserve_soc": "Akku-Reserve beim Sofort-Laden (%)",
+          "max_load_w": "Maximale Ladeleistung des Akkus (W)",
+          "morning_load_w": "Last am Morgen (W)",
+          "peak_reserve_margin": "Reserve für Preisspitzen",
+          "need_based_target": "Ladeziel am Bedarf ausrichten",
+          "grid_charge_in_sun": "Laden aus dem Netz bei Sonne erlauben",
+          "inverter_stuck_after_s": "Wartezeit, bevor der Wechselrichter als hängend gilt (s)",
+          "min_price_spread_eur": "Mindest-Preisspanne (€/kWh)",
+          "min_cycle_profit_eur": "Mindestgewinn je Ladezyklus (€)",
+          "morning_min_diff": "Mindest-Preisunterschied am Morgen (€/kWh)",
+          "peak_swing_eur": "Preisschwankung, ab der es eine Spitze ist (€/kWh)",
+          "price_tie_eur": "Preise gelten als gleich bei Differenz unter (€/kWh)",
+          "feed_in_price_eur": "Einspeisevergütung (€/kWh)",
+          "pv_forecast_safety_factor": "Sicherheitsfaktor PV-Prognose",
+          "pv_takeover_min_kwh": "PV-Übernahme ab (kWh)",
+          "pv_takeover_delay_h": "PV-Übernahme Verzögerung (h)",
+          "pv_auto_calibrate": "PV-Prognose automatisch kalibrieren",
+          "avg_consumption_sensor_id": "Hausverbrauch Mittelwert",
+          "pv_forecast_today_sensor_id": "PV-Prognose heute gesamt",
+          "pv_peak_time_sensor_id": "Zeitpunkt der PV-Spitze heute",
+          "ev_battery_capacity_kwh": "Akkugröße E-Auto (kWh)",
+          "ev_charger_power_kw": "Ladeleistung Wallbox (kW)",
+          "ev_immediate_charge_price": "E-Auto sofort laden unter, Ersatzwert (€/kWh)",
+          "monday_deadline_start_hour": "Pendler: Planung ab Stunde am Montag",
+          "monday_deadline_time_id": "Pendler: Abfahrtszeit Montag",
+          "ev_charge_plan_id": "E-Auto-Ladeplan (Textfeld)",
+          "inverter_operation_mode_entity_id": "Betriebsart des Wechselrichters",
+          "inverter_max_soc_entity_id": "Eco-Modus Ziel-Ladestand",
+          "inverter_mode_charge": "Modus Laden (EMS)",
+          "inverter_mode_general": "Modus Allgemein (EMS)",
+          "inverter_mode_backup": "Modus Backup (EMS)",
+          "inverter_op_mode_charge": "Betriebsart Laden",
+          "inverter_op_mode_general": "Betriebsart Allgemein",
+          "inverter_op_mode_backup": "Betriebsart Backup",
+          "startup_delay_seconds": "Wartezeit nach Neustart (s)",
+          "debug_mode": "Debug-Modus",
+          "log_debug_level": "Ausführliches Protokoll"
+        },
+        "sections": {
+          "speicher": {
+            "name": "Akku und Laden"
+          },
+          "preise": {
+            "name": "Strompreise"
+          },
+          "pv": {
+            "name": "Photovoltaik"
+          },
+          "ev": {
+            "name": "E-Auto und Wallbox"
+          },
+          "wechselrichter": {
+            "name": "Wechselrichter (für Fachleute)"
+          },
+          "erweitert": {
+            "name": "Erweitert"
+          }
         }
       }
     },

@@ -15,6 +15,7 @@ import threading
 from datetime import datetime, time, timedelta
 
 APP_VERSION = "6.9.7"
+BACKUP_FORMAT = "smart_price_charge_backup"
 
 WEATHER_PV_FACTOR = {
     'sunny': 1.0,
@@ -252,11 +253,13 @@ class SmartPriceCharge(hass.Hass):
         self._pv_history = []
         self._pv_auto_factor = None
         try:
-            self._calib_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pv_calibration.json')
+            self._calib_file = self.args.get('pv_calibration_file') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pv_calibration.json')
         except Exception:
             self._calib_file = None
-        self._load_pv_history()
         self._ev_file = self.args.get('ev_stats_file') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ev_stats.json')
+        self._backup_file = self.args.get('backup_file') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'smart_price_charge_backup.json')
+        self._backup_restore_missing()
+        self._load_pv_history()
         self._ev_days = {}
         self._ev_load()
 
@@ -301,6 +304,7 @@ class SmartPriceCharge(hass.Hass):
         self.run_daily(self.reset_monthly_stats_daily_check, time(0, 1, 0))
         self.run_daily(self.check_weekly_ai_trigger, time(18, 0, 0))
         self.run_daily(self._log_pv_calibration, time(22, 0, 0))
+        self.run_daily(self._backup_export, time(4, 0, 0))
         self.listen_event(self.trigger_ai_analysis, "trigger_ai_analysis")
         if getattr(self, 'ai_trigger_button_id', None):
             self.listen_state(self.trigger_ai_analysis_button, self.ai_trigger_button_id)
@@ -1684,8 +1688,79 @@ class SmartPriceCharge(hass.Hass):
             dauer = (datetime.now() - t_start).total_seconds()
             self.log(f"KI-Request fehlgeschlagen (Modell '{last_model}', nach {dauer:.0f} s): {e}", level="ERROR")
 
+    # ==========================================================
+    # BACKUP (Umzug ohne Datenverlust, z. B. AppDaemon -> Add-on)
+    # ==========================================================
+    def _backup_sources(self):
+        """Datendateien, die gesichert werden: Dateiname -> Pfad."""
+        sources = {}
+        if self._calib_file:
+            sources['pv_calibration.json'] = self._calib_file
+        if self._ev_file:
+            sources['ev_stats.json'] = self._ev_file
+        return sources
+
+    def _backup_export(self, kwargs=None):
+        """Schreibt alle vorhandenen Datendateien in die Sicherungsdatei. Ohne Daten wird nichts geschrieben."""
+        files = {}
+        for name, path in self._backup_sources().items():
+            if os.path.exists(path):
+                try:
+                    with open(path, 'r', encoding='utf-8') as f:
+                        files[name] = json.load(f)
+                except Exception as e:
+                    self.log(f"Backup: {name} nicht lesbar: {e}", level="WARNING")
+        if not files or not self._backup_file:
+            return False
+        backup = {
+            'format': BACKUP_FORMAT,
+            'format_version': 1,
+            'app_version': APP_VERSION,
+            'created': datetime.now().isoformat(timespec='seconds'),
+            'files': files,
+        }
+        try:
+            tmp = self._backup_file + '.tmp'
+            with open(tmp, 'w', encoding='utf-8') as f:
+                json.dump(backup, f, ensure_ascii=False, indent=2)
+            os.replace(tmp, self._backup_file)
+            self.log(f"Backup geschrieben: {self._backup_file} ({', '.join(files)})", level="INFO")
+            return True
+        except Exception as e:
+            self.log(f"Backup fehlgeschlagen: {e}", level="ERROR")
+            return False
+
+    def _backup_restore_missing(self):
+        """Stellt fehlende Datendateien aus der Sicherung her. Vorhandene Dateien werden nie überschrieben."""
+        if not self._backup_file or not os.path.exists(self._backup_file):
+            return []
+        try:
+            with open(self._backup_file, 'r', encoding='utf-8') as f:
+                backup = json.load(f)
+        except Exception as e:
+            self.log(f"Backup nicht lesbar, wird ignoriert: {e}", level="WARNING")
+            return []
+        if not isinstance(backup, dict) or backup.get('format') != BACKUP_FORMAT:
+            self.log("Backup-Datei hat ein unbekanntes Format, wird ignoriert.", level="WARNING")
+            return []
+        restored = []
+        for name, path in self._backup_sources().items():
+            content = (backup.get('files') or {}).get(name)
+            if content is None or os.path.exists(path):
+                continue
+            try:
+                with open(path, 'w', encoding='utf-8') as f:
+                    json.dump(content, f, ensure_ascii=False)
+                restored.append(name)
+            except Exception as e:
+                self.log(f"Wiederherstellung von {name} fehlgeschlagen: {e}", level="ERROR")
+        if restored:
+            self.log(f"Aus Backup wiederhergestellt: {', '.join(restored)}", level="INFO")
+        return restored
+
     def terminate(self):
         self.log(f"INFO: {self.T['INFO_APP_TERMINATED']}", level="INFO")
+        self._backup_export()
         with self._lock:
             if self._wb_timer_handle is not None:
                 try:

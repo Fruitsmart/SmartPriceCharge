@@ -122,6 +122,12 @@ Die Wallbox sollte die Phasenumschaltung auf **Automatisch** stehen haben. Bei d
 
 ---
 
+## Backup und Umzug
+
+Die App sichert ihre Daten (PV-Kalibrierung und Auto-Statistik) täglich um 04:00 Uhr und beim Beenden in `smart_price_charge_backup.json`, im Ordner der App. Für einen Umzug kopierst du diese Datei zum neuen System. Beim Start stellt die App fehlende Dateien aus der Sicherung wieder her. Vorhandene Dateien werden nicht überschrieben.
+
+---
+
 ## Konfiguration (wichtigste Schlüssel)
 
 Alle Schlüssel sind in der Beispiel-`apps.yaml` kommentiert. Die Standardwerte stehen im Code.

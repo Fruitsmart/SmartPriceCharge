@@ -4,6 +4,7 @@ Ausführen (im Repo-Hauptordner):
     python3 -m unittest discover -s tests -v
 """
 import importlib.util
+import json
 import os
 import sys
 import tempfile
@@ -247,6 +248,85 @@ class EntityCheckTests(unittest.TestCase):
         self.assertTrue(meldung)
         self.assertIn("ev_wallbox_status_id=sensor.gibt_es_nicht", meldung[0])
         self.assertNotIn("sensor.soc", meldung[0])
+
+
+class BackupTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.now = datetime(2026, 11, 27, 14, 30, tzinfo=TZ)
+
+    def _pfade(self, ordner):
+        return {
+            "pv_calibration_file": os.path.join(ordner, "pv_calibration.json"),
+            "ev_stats_file": os.path.join(ordner, "ev_stats.json"),
+            "backup_file": os.path.join(self.tmp, "backup.json"),
+        }
+
+    def _sicherung(self):
+        return {
+            "format": "smart_price_charge_backup",
+            "format_version": 1,
+            "files": {
+                "ev_stats.json": {"days": {"2026-11-26": 0.31}, "sessions": []},
+                "pv_calibration.json": [{"forecast": 5.0, "measured": 4.5}],
+            },
+        }
+
+    def test_export_schreibt_beide_dateien(self):
+        ordner = os.path.join(self.tmp, "quelle")
+        os.makedirs(ordner)
+        pfade = self._pfade(ordner)
+        with open(pfade["pv_calibration_file"], "w", encoding="utf-8") as f:
+            json.dump([{"forecast": 5.0, "measured": 4.5}], f)
+        with open(pfade["ev_stats_file"], "w", encoding="utf-8") as f:
+            json.dump({"days": {"2026-11-26": 0.31}, "sessions": []}, f)
+        app = make_app(self.now, extra=pfade)
+        self.assertTrue(app._backup_export())
+        with open(pfade["backup_file"], encoding="utf-8") as f:
+            backup = json.load(f)
+        self.assertEqual(backup["format"], "smart_price_charge_backup")
+        self.assertEqual(backup["files"]["ev_stats.json"]["days"]["2026-11-26"], 0.31)
+        self.assertEqual(backup["files"]["pv_calibration.json"][0]["measured"], 4.5)
+
+    def test_export_ohne_daten_schreibt_nichts(self):
+        ordner = os.path.join(self.tmp, "leer")
+        os.makedirs(ordner)
+        pfade = self._pfade(ordner)
+        app = make_app(self.now, extra=pfade)
+        self.assertFalse(app._backup_export())
+        self.assertFalse(os.path.exists(pfade["backup_file"]))
+
+    def test_restore_stellt_fehlende_dateien_her(self):
+        ordner = os.path.join(self.tmp, "neu")
+        os.makedirs(ordner)
+        pfade = self._pfade(ordner)
+        with open(pfade["backup_file"], "w", encoding="utf-8") as f:
+            json.dump(self._sicherung(), f)
+        make_app(self.now, extra=pfade)
+        with open(pfade["ev_stats_file"], encoding="utf-8") as f:
+            self.assertEqual(json.load(f)["days"]["2026-11-26"], 0.31)
+        self.assertTrue(os.path.exists(pfade["pv_calibration_file"]))
+
+    def test_restore_ueberschreibt_vorhandene_dateien_nicht(self):
+        ordner = os.path.join(self.tmp, "bestand")
+        os.makedirs(ordner)
+        pfade = self._pfade(ordner)
+        with open(pfade["backup_file"], "w", encoding="utf-8") as f:
+            json.dump(self._sicherung(), f)
+        with open(pfade["ev_stats_file"], "w", encoding="utf-8") as f:
+            json.dump({"days": {"2026-11-20": 0.10}, "sessions": []}, f)
+        make_app(self.now, extra=pfade)
+        with open(pfade["ev_stats_file"], encoding="utf-8") as f:
+            self.assertEqual(json.load(f)["days"], {"2026-11-20": 0.10})
+
+    def test_unbekanntes_backup_format_wird_ignoriert(self):
+        ordner = os.path.join(self.tmp, "fremd")
+        os.makedirs(ordner)
+        pfade = self._pfade(ordner)
+        with open(pfade["backup_file"], "w", encoding="utf-8") as f:
+            json.dump({"format": "etwas_anderes", "files": self._sicherung()["files"]}, f)
+        make_app(self.now, extra=pfade)
+        self.assertFalse(os.path.exists(pfade["ev_stats_file"]))
 
 
 if __name__ == "__main__":
